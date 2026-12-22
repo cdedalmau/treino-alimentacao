@@ -1,10 +1,7 @@
 {
  "semana": "2026-12-21",
- "v": 3,
+ "v": 4,
  "titulo": "Semana 2 — Consolidar resistencia",
- "descanso": [
-  "2026-12-23"
- ],
  "items": [
   {
    "id": "d1",
@@ -21,11 +18,25 @@
    "src": "david"
   },
   {
+   "id": "n1",
+   "label": "Corrida suave 6-8 km",
+   "kind": "facil",
+   "dia": "2026-12-23",
+   "src": "meu"
+  },
+  {
    "id": "d3",
    "label": "14 km rodaje R2 — mantener pulsaciones bajas",
    "kind": "facil",
    "dia": "2026-12-24",
    "src": "david"
+  },
+  {
+   "id": "n2",
+   "label": "Corrida suave 6-8 km",
+   "kind": "facil",
+   "dia": "2026-12-25",
+   "src": "meu"
   },
   {
    "id": "d4",
