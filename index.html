@@ -207,25 +207,32 @@ const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), Strin
 const parse = s => {const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d);};
 const TODAY = iso(new Date());
 let cur = TODAY, tab = "hoje";
-let store = {days:{}, weights:{}, shop:{}, weeks:{}};
+let store = {days:{}, weights:{}, shop:{}, weeks:{}, strava:{days:{}}};
 function put(coll, id, data){ memSet(coll, store[coll]); }
 function del(coll, id){ memSet(coll, store[coll]); }
-function syncWeek(){
-  fetch("semana.json?t="+Date.now(), {cache:"no-store"})
+function syncFile(file, key, apply){
+  fetch(file+"?t="+Date.now(), {cache:"no-store"})
     .then(r=> r.ok? r.json() : null)
-    .then(w=>{
-      if(!w || !w.semana || !Array.isArray(w.items)) return;
-      if((w.v||0) <= (mem("syncV")||0)) return;
-      const next = Object.assign({}, store.weeks); next[w.semana] = {items:w.items};
-      store.weeks = next; memSet("weeks", next); memSet("syncV", w.v||0);
-      render(); toast("Plano do David atualizado");
-    }).catch(()=>{});
+    .then(w=>{ if(!w) return; if((w.v||0) <= (mem(key)||0)) return; if(apply(w)===false) return; memSet(key, w.v||0); render(); })
+    .catch(()=>{});
+}
+function sync(){
+  syncFile("semana.json","syncV", w=>{
+    if(!w.semana || !Array.isArray(w.items)) return false;
+    const next = Object.assign({}, store.weeks); next[w.semana] = {items:w.items};
+    store.weeks = next; memSet("weeks", next); toast("Plano do David atualizado");
+  });
+  syncFile("strava.json","stravaV", w=>{
+    if(!w.days) return false;
+    store.strava = w; memSet("strava", w);
+  });
 }
 function boot(){
   ["days","weights","shop","weeks"].forEach(k=> store[k] = mem(k)||{});
+  store.strava = mem("strava") || {days:{}};
   render();
-  syncWeek();
-  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) syncWeek(); });
+  sync();
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) sync(); });
   if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
 }
 
@@ -245,7 +252,27 @@ function weekItems(ds){ const w = store.weeks[monday(ds)]; return (w && w.items)
 function weekDates(ds){ const m = parse(monday(ds)); return [0,1,2,3,4,5,6].map(i=>{const d=new Date(m); d.setDate(m.getDate()+i); return iso(d);}); }
 function itemDay(ds, id){ return weekDates(ds).find(x => ((day(x).items)||[]).indexOf(id) > -1) || null; }
 function kindOf(ds, id){ const it = weekItems(ds).find(i=>i.id===id); return it? it.kind : null; }
-function effSess(ds){ const r = day(ds); return ((r.items)||[]).map(id=>kindOf(ds,id)).filter(Boolean).concat(r.extra||[]); }
+function stravaDay(ds){ return (store.strava.days||{})[ds] || []; }
+function actKind(a){
+  if(a.sport==="Swim") return "nado";
+  if(a.sport==="WeightTraining"||a.sport==="Workout") return "forca";
+  if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun") return (a.km>=18? "longa":"facil");
+  return "";
+}
+function actLine(a){
+  const bits = [];
+  if(a.m) bits.push(a.m.toLocaleString("pt-PT")+" m"); else if(a.km) bits.push(String(a.km).replace(".",",")+" km");
+  if(a.time) bits.push(a.time);
+  if(a.pace) bits.push(a.pace);
+  if(a.elev) bits.push(a.elev+" m D+");
+  return bits.join(" · ");
+}
+function autoSess(ds){ return stravaDay(ds).map(actKind).filter(Boolean); }
+function effSess(ds){
+  const r = day(ds);
+  const a = ((r.items)||[]).map(id=>kindOf(ds,id)).filter(Boolean).concat(r.extra||[]).concat(autoSess(ds));
+  return a.filter((x,i)=> a.indexOf(x)===i);
+}
 function toggleItem(ds, id){
   const where = itemDay(ds, id);
   if(where === ds){ saveDay(ds, {items:(day(ds).items||[]).filter(x=>x!==id)}); return; }
@@ -338,6 +365,27 @@ function viewDay(){
         saveDay(cur,{extra:n, type:null});
       }}));
   });
+  /* o que o Strava registou */
+  const acts = stravaDay(cur);
+  const sv = el("div",{class:"card"});
+  sv.appendChild(el("label",{class:"fl",text:"O que fizeste — do Strava"}));
+  if(acts.length){
+    acts.forEach(a=>{
+      sv.appendChild(el("div",{class:"wd",style:"--k:"+typeOf(typeFor([actKind(a)])).color},[
+        el("div",{class:"top"},[
+          el("b",{style:"font-family:var(--body);font-weight:700;font-size:1rem",text:a.name}),
+          el("span",{class:"k",text:(SESSIONS.find(x=>x.id===actKind(a))||{}).label||a.sport})
+        ]),
+        el("div",{class:"sm muted",text:actLine(a)}),
+        a.desc? el("div",{class:"sm muted",text:a.desc}) : null
+      ]));
+    });
+    sv.appendChild(el("p",{class:"how",text:"Vem do Strava e já conta para o dia alimentar. Se estiver errado, muda a coluna em baixo."}));
+  } else {
+    sv.appendChild(el("p",{class:"how",text: cur > TODAY? "Ainda está para vir." : "Sem registo no Strava neste dia. Se treinaste sem relógio, marca em baixo."}));
+  }
+  out.appendChild(sv);
+
   /* sessões que o David deixou para esta semana */
   const items = weekItems(cur);
   if(items.length){
@@ -466,6 +514,8 @@ function viewWeek(){
       ]),
       el("div",{class:"sm muted",text: (((rec.items)||[]).map(id=>(weekItems(ds).find(i=>i.id===id)||{}).label).filter(Boolean)
         .concat((rec.extra||[]).map(id=>(SESSIONS.find(s=>s.id===id)||{}).label).filter(Boolean)).join(" + ")) || "sem treino"}),
+      stravaDay(ds).length? el("div",{class:"sm",style:"color:var(--k);font-weight:600",
+        text: stravaDay(ds).map(a=>a.name+" — "+actLine(a)).join(" | ")}) : null,
       rec.note? el("div",{class:"sm muted",text:rec.note}) : null
     ]));
   }
@@ -656,11 +706,12 @@ function viewRules(){
   const sel = document.createElement("select");
   SESSIONS.forEach(x=>{ const o=document.createElement("option"); o.value=x.id; o.textContent=x.label; sel.appendChild(o); });
   sel.style.cssText = "font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 13px;color:var(--ink)";
-  wkcard.appendChild(el("label",{class:"fl",text:"Juntar uma sessão"}));
+  wkcard.appendChild(el("label",{class:"fl",text:"Escreve a sessão e carrega em Juntar"}));
   wkcard.appendChild(el("div",{style:"display:grid;gap:8px"},[nm,
     el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},[sel,
       el("button",{class:"btn",text:"Juntar",onclick:()=>{
-        const label = nm.value.trim(); if(!label) return;
+        const label = nm.value.trim();
+        if(!label){ toast("Escreve primeiro a sessão na caixa"); nm.focus(); return; }
         saveWeek(mon, items.concat([{id:"i"+Date.now().toString(36), label, kind:sel.value}]));
         nm.value="";
       }})])]));

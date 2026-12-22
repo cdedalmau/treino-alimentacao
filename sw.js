@@ -1,9 +1,14 @@
-const CACHE = "treino-v3";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./semana.json",
+const CACHE = "treino-v4";
+const FILES = ["./", "./index.html", "./manifest.webmanifest",
                "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
+const OPTIONAL = ["./semana.json", "./strava.json"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(FILES).then(() => Promise.all(OPTIONAL.map(f => c.add(f).catch(() => null)))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", e => {
@@ -24,7 +29,7 @@ self.addEventListener("fetch", e => {
   const fresh = e.request.mode === "navigate"
     || url.pathname.endsWith("/")
     || url.pathname.endsWith("index.html")
-    || url.pathname.endsWith("semana.json");
+    || url.pathname.endsWith("semana.json") || url.pathname.endsWith("strava.json");
 
   if (fresh) {
     e.respondWith(
