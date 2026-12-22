@@ -1,5 +1,52 @@
 {
  "semana": "2026-12-21",
- "v": 1,
- "items": []
+ "v": 3,
+ "titulo": "Semana 2 — Consolidar resistencia",
+ "descanso": [
+  "2026-12-23"
+ ],
+ "items": [
+  {
+   "id": "d1",
+   "label": "Fuerza",
+   "kind": "forca",
+   "dia": "2026-12-21",
+   "src": "david"
+  },
+  {
+   "id": "d2",
+   "label": "12 km rodaje R2 en terreno cross",
+   "kind": "facil",
+   "dia": "2026-12-22",
+   "src": "david"
+  },
+  {
+   "id": "d3",
+   "label": "14 km rodaje R2 — mantener pulsaciones bajas",
+   "kind": "facil",
+   "dia": "2026-12-24",
+   "src": "david"
+  },
+  {
+   "id": "d4",
+   "label": "Fuerza",
+   "kind": "forca",
+   "dia": "2026-12-25",
+   "src": "david"
+  },
+  {
+   "id": "d5",
+   "label": "3 km R1 + 3x2000 m a R3 (2' rec) + 2 km R1",
+   "kind": "series",
+   "dia": "2026-12-26",
+   "src": "david"
+  },
+  {
+   "id": "d6",
+   "label": "21 km rodaje R2, com 2 km a R3 a meio",
+   "kind": "longa",
+   "dia": "2026-12-27",
+   "src": "david"
+  }
+ ]
 }

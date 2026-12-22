@@ -148,6 +148,35 @@ table.tb{width:100%;border-collapse:collapse;font-size:.88rem;min-width:560px}
 .status.on{opacity:1}
 footer{color:var(--muted);font-size:.82rem;padding:8px 0 28px;text-align:center}
 @media(max-width:640px){.pick{grid-template-columns:1fr}.hrow h1{font-size:1.15rem}}
+
+/* início */
+.race{border-radius:24px;padding:18px 22px;color:#fffdf9;display:grid;gap:2px;margin-bottom:10px}
+.race .n{font-family:var(--display);font-size:2.6rem;line-height:1}
+.race .n small{font-family:var(--body);font-size:.95rem;font-weight:600;margin-left:6px}
+.race b{font-weight:600;font-size:1.05rem}
+.race span{font-size:.88rem;opacity:.9}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.tcard{border-radius:20px;padding:14px 16px;color:#fffdf9;display:grid;gap:3px;align-content:start}
+.tcard b{font-family:var(--display);font-weight:400;font-size:1.2rem;line-height:1.1}
+.tcard .kc{font-size:1.05rem;font-weight:700}
+.tcard span{font-size:.78rem;opacity:.93;line-height:1.3}
+.rules{display:grid;gap:8px;margin-top:4px}
+.rule{background:var(--bg);border-radius:16px;padding:11px 15px;font-size:.92rem;display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;line-height:1.4}
+.rule i{font-style:normal;font-size:1.05rem}
+/* plano */
+.pick4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.pick4 button{border:0;border-radius:16px;padding:11px 6px;color:#fffdf9;font-weight:700;font-size:.82rem;line-height:1.2;opacity:.4}
+.pick4 button[aria-pressed="true"]{opacity:1}
+.pick4 button small{display:block;font-weight:600;font-size:.7rem;opacity:.95;margin-top:2px}
+/* peso */
+.wbig{display:grid;gap:10px}
+.wbig input[type=number]{font-family:var(--display);font-size:2.6rem;text-align:center;padding:14px;border-radius:20px}
+.wbig .u{text-align:center;color:var(--muted);font-size:.85rem;margin:-4px 0 0}
+/* semana */
+.prev{color:var(--muted);font-size:.88rem;line-height:1.35}
+.feito{font-weight:600;font-size:.9rem;color:var(--k);line-height:1.35}
+.wd{display:grid;gap:4px}
+@media(max-width:520px){.tgrid{grid-template-columns:1fr}.pick4{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header><div class="wrap">
  <div class="hrow">
@@ -206,7 +235,7 @@ const WHY = {
 const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
 const parse = s => {const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d);};
 const TODAY = iso(new Date());
-let cur = TODAY, tab = "hoje";
+let cur = TODAY, tab = "inicio";
 let store = {days:{}, weights:{}, shop:{}, weeks:{}, strava:{days:{}}};
 function put(coll, id, data){ memSet(coll, store[coll]); }
 function del(coll, id){ memSet(coll, store[coll]); }
@@ -268,10 +297,18 @@ function actLine(a){
   return bits.join(" · ");
 }
 function autoSess(ds){ return stravaDay(ds).map(actKind).filter(Boolean); }
+function plannedSess(ds){ return weekItems(ds).filter(it=> it.dia===ds && !itemDay(ds,it.id)).map(it=>it.kind); }
 function effSess(ds){
   const r = day(ds);
   const a = ((r.items)||[]).map(id=>kindOf(ds,id)).filter(Boolean).concat(r.extra||[]).concat(autoSess(ds));
-  return a.filter((x,i)=> a.indexOf(x)===i);
+  const u = a.filter((x,i)=> a.indexOf(x)===i);
+  if(u.length) return u;
+  const pl = plannedSess(ds);
+  return pl.filter((x,i)=> pl.indexOf(x)===i);
+}
+function isPlanned(ds){
+  const r = day(ds);
+  return !(((r.items)||[]).length || (r.extra||[]).length || autoSess(ds).length) && plannedSess(ds).length > 0;
 }
 function toggleItem(ds, id){
   const where = itemDay(ds, id);
@@ -359,12 +396,17 @@ function viewDay(){
   out.appendChild(el("div",{class:"dhead",style:"background:"+t.color},[
     el("div",{class:"t",text:t.label}),
     el("div",{class:"k",text:kcal(t.idx)+" kcal · "+D.c+" HC · "+D.p+" P · "+D.f+" G"}),
-    el("div",{class:"why",text:WHY[t.id]})
+    el("div",{class:"why",text: (isPlanned(cur)? "Previsto. " : "")+WHY[t.id]})
   ]));
 
   /* ---- o treino do dia ---- */
   const card = el("div",{class:"card"});
-  card.appendChild(el("label",{class:"fl",text:"Treino do dia"}));
+  const prevToday = weekItems(cur).filter(it=> it.dia === cur);
+  if(prevToday.length){
+    card.appendChild(el("label",{class:"fl",text:"Previsto para hoje"}));
+    prevToday.forEach(p=> card.appendChild(el("p",{class:"prev",style:"margin:0 0 6px",text:"› "+p.label})));
+  }
+  card.appendChild(el("label",{class:"fl",text:"Registado"}));
 
   const acts = stravaDay(cur);
   acts.forEach(a=> card.appendChild(rowLine(a.name || (SESSIONS.find(x=>x.id===actKind(a))||{}).label || a.sport,
@@ -497,7 +539,7 @@ function renderMeal(m, mi, t, rec){
 }
 
 /* ---------- vista: semana ---------- */
-const SRC = {david:"David", nado:"Natação", meu:"Meu"};
+const SRC = {david:"David", nado:"Natação", meu:"a confirmar"};
 function viewWeek(){
   const out = document.createDocumentFragment();
   const base = parse(cur); const off = (base.getDay()+6)%7;
@@ -509,27 +551,13 @@ function viewWeek(){
     el("button",{text:"›",onclick:()=>{const d=new Date(mon);d.setDate(d.getDate()+7);cur=iso(d);render();}})
   ]));
 
-  /* plano da semana */
   const items = weekItems(mk);
-  const pc = el("div",{class:"card"});
-  pc.appendChild(el("label",{class:"fl",text:"Plano desta semana"}));
-  if(items.length){
-    items.forEach(it=>{
-      const where = itemDay(mk, it.id);
-      pc.appendChild(el("div",{class:"wd",style:"--k:"+typeOf(typeFor([it.kind])).color},[
-        el("div",{class:"top"},[
-          el("b",{style:"font-family:var(--body);font-weight:700;font-size:1rem;text-transform:none",text:it.label}),
-          el("span",{class:"d",text:(SRC[it.src]||"")}),
-          el("span",{class:"k",text: where? cap(DOW[parse(where).getDay()]) : "por fazer"})
-        ])
-      ]));
-    });
+  if(!items.length) out.appendChild(el("div",{class:"card"},[
+    el("p",{class:"how",text:"Ainda não tens plano para esta semana. Manda-me o do David no chat e eu ponho-o aqui, com a natação."})]));
+  else {
     const doneN = items.filter(it=>itemDay(mk, it.id)).length;
-    pc.appendChild(el("p",{class:"how",text: doneN+" de "+items.length+" feitas."}));
-  } else {
-    pc.appendChild(el("p",{class:"how",text:"Ainda não tens plano para esta semana. Manda-me o do David no chat e eu ponho-o aqui, com a natação."}));
+    out.appendChild(el("p",{class:"sm muted",text:doneN+" de "+items.length+" sessões feitas esta semana."}));
   }
-  out.appendChild(pc);
 
   /* os dias */
   const wk = el("div",{class:"wk"}); let tot = 0;
@@ -545,9 +573,13 @@ function viewWeek(){
         el("span",{class:"d",text:d.getDate()+" "+MON[d.getMonth()]}),
         el("span",{class:"k",text:t.label+" · "+kcal(t.idx)+" kcal"})
       ]),
-      stravaDay(ds).length? el("div",{class:"sm",style:"color:var(--k);font-weight:600",
-        text: stravaDay(ds).map(a=>actLine(a)).join(" | ")}) : null,
-      done.length? el("div",{class:"sm muted",text:done.join(" + ")}) : (stravaDay(ds).length? null : el("div",{class:"sm muted",text:"sem treino"})),
+      (function(){
+        const prev = items.filter(it=> it.dia === ds);
+        return prev.length? el("div",{class:"prev",text:"Previsto: "+prev.map(p=>p.label).join(" + ")}) : null;
+      })(),
+      (stravaDay(ds).length || done.length)
+        ? el("div",{class:"feito",text:"Feito: "+stravaDay(ds).map(a=>actLine(a)).concat(done).join(" | ")})
+        : el("div",{class:"sm muted",text: ds>TODAY? "" : "nada registado"}),
       rec.saved? el("div",{class:"sm",style:"color:var(--fuerza);font-weight:600",text:"✓ guardado"}) : null
     ]));
   }
@@ -557,61 +589,48 @@ function viewWeek(){
 }
 
 /* ---------- vista: plano completo ---------- */
+let planT = null;
 function viewPlan(){
   const out = document.createDocumentFragment();
-  out.appendChild(el("p",{class:"sm muted",text:"O plano da Antonia, tal como o entregou. Procura a coluna do dia e escolhe uma opção por refeição."}));
-  const tb = el("table",{class:"tb"});
-  const thead = el("thead"); const tr = el("tr");
-  tr.appendChild(el("th",{text:"Alimento",style:"background:var(--ink)"}));
-  TYPES.forEach(t=>{
-    const th = el("th",{style:"background:"+t.color});
-    th.appendChild(el("div",{text:t.label}));
-    th.appendChild(el("small",{text:kcal(t.idx)+" kcal · "+DAYS[t.idx].c+" HC · "+DAYS[t.idx].p+" P · "+DAYS[t.idx].f+" G"}));
-    tr.appendChild(th);
-  });
-  thead.appendChild(tr); tb.appendChild(thead);
-
-  // união de refeições na ordem do dia mais completo
-  const order = []; DAYS.forEach(d=>d.meals.forEach(m=>{ if(order.indexOf(m.name)<0) order.push(m.name); }));
-  order.forEach(mname=>{
-    const tb2 = el("tbody");
-    const mrow = el("tr",{class:"mr"});
-    const mth = el("th",{}); mth.appendChild(document.createTextNode(mname));
-    const anyNote = DAYS.map(d=>(d.meals.find(m=>m.name===mname)||{}).note).find(Boolean);
-    if(anyNote) mth.appendChild(el("small",{text:anyNote}));
-    mrow.appendChild(mth);
-    DAYS.forEach(d=>{ const m = d.meals.find(x=>x.name===mname);
-      mrow.appendChild(el("td",{text: m? mealKcal(m)+" kcal" : "—", class: m?"":"no"})); });
-    tb2.appendChild(mrow);
-
-    // opções desta refeição, por título
-    const titles = []; DAYS.forEach(d=>{ const m=d.meals.find(x=>x.name===mname); if(m) m.options.forEach(o=>{ if(titles.indexOf(o.title)<0) titles.push(o.title); }); });
-    titles.forEach(title=>{
-      if(title==="Verduras"){
-        const names = []; DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); if(!m) return; const o=m.options.find(o=>o.title==="Verduras"); if(o) o.items.forEach(i=>{ if(names.indexOf(i.n)<0) names.push(i.n); });});
-        const r = el("tr",{class:"vg"}); const td = el("td",{colspan:"5"});
-        td.appendChild(el("b",{text:"Verduras: "})); td.appendChild(document.createTextNode("à vontade, cruas ou cozinhadas. "+names.join(", ")));
-        r.appendChild(td); tb2.appendChild(r); return;
-      }
-      const orow = el("tr",{class:"or"}); orow.appendChild(el("th",{text:title}));
-      DAYS.forEach(d=>{ const m=d.meals.find(x=>x.name===mname); const o=m&&m.options.find(o=>o.title===title);
-        orow.appendChild(el("td",{text: o? (o.how || "") : ""})); });
-      tb2.appendChild(orow);
-
-      const inames = []; DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); if(!m) return; const o=m.options.find(o=>o.title===title); if(o) o.items.forEach(i=>{ if(inames.indexOf(i.n)<0) inames.push(i.n); });});
-      inames.forEach(nm=>{
-        const r = el("tr",{class:"ir"}); const th = el("th",{}); th.appendChild(document.createTextNode(nm));
-        let sub=""; DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); if(!m) return; const o=m.options.find(o=>o.title===title); if(!o) return; const it=o.items.find(i=>i.n===nm); if(it&&it.s) sub=it.s;});
-        if(sub) th.appendChild(el("small",{text:sub}));
-        r.appendChild(th);
-        DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); const o=m&&m.options.find(o=>o.title===title); const it=o&&o.items.find(i=>i.n===nm);
-          r.appendChild(it&&it.q? el("td",{class:"q",text:it.q}) : el("td",{class:"no",text:"—"}));});
-        tb2.appendChild(r);
+  if(planT === null) planT = dayType(cur);
+  const t = typeOf(planT), D = DAYS[t.idx];
+  const p4 = el("div",{class:"pick4"});
+  TYPES.forEach(x=> p4.appendChild(el("button",{style:"background:"+x.color,"aria-pressed": x.id===planT?"true":"false",
+    onclick:()=>{ planT = x.id; render(); }},[
+    document.createTextNode(x.label.split(" ")[0]), el("small",{text:kcal(x.idx)+" kcal"})])));
+  out.appendChild(p4);
+  out.appendChild(el("p",{class:"sm muted",text:"Escolhe uma opção por refeição. No almoço e no jantar, 1 hidrato + 1 proteína + 1 gordura."}));
+  D.meals.forEach(m=>{
+    const box = el("section",{class:"meal"});
+    box.appendChild(el("div",{class:"mh"},[
+      el("h3",{text:m.name}),
+      el("div",{class:"kc",text:mealKcal(m)+" kcal · "+m.c+" HC · "+m.p+" P · "+m.f+" G"})
+    ]));
+    if(m.note) box.appendChild(el("p",{class:"how",text:m.note}));
+    const isPick = m.pick === "1";
+    const list = el("div",{class: isPick? "pick":"opts"});
+    m.options.filter(o=>o.title!=="Verduras").forEach(o=>{
+      const c = el("div",{class:"opt",style:"--k:"+t.color});
+      c.appendChild(el("div",{class:"oh"},[
+        el("b",{text:o.title}),
+        el("div",{class:"kc",text: o.p!==""? optKcal(o)+" kcal" : (o.how||"")})
+      ]));
+      if(o.how && o.p!=="") c.appendChild(el("p",{class:"how",text:o.how}));
+      const ul = el("ul",{class:"items"});
+      o.items.forEach(it=>{ if(!it.q) return;
+        ul.appendChild(el("li",{},[
+          el("i",{class:"dot",style:"background:"+(MACRO_COLOR[it.t]||"var(--m)")}),
+          el("span",{text:it.n}), el("span",{class:"q",text:it.q}),
+          it.s? el("small",{text:it.s}) : null ]));
       });
+      c.appendChild(ul); list.appendChild(c);
     });
-    tb.appendChild(tb2);
+    box.appendChild(list);
+    const veg = m.options.find(o=>o.title==="Verduras");
+    if(veg) box.appendChild(el("div",{class:"vegline"},[
+      el("b",{text:"Verduras: "}), document.createTextNode("à vontade, cruas ou cozinhadas. "+veg.items.map(i=>i.n).join(", "))]));
+    out.appendChild(box);
   });
-  out.appendChild(el("div",{class:"tbx"},[tb]));
   return out;
 }
 
@@ -619,15 +638,15 @@ function viewPlan(){
 function viewWeight(){
   const out = document.createDocumentFragment();
   const keys = Object.keys(store.weights).sort();
-  const inp = el("input",{type:"number",step:"0.1",inputmode:"decimal",placeholder:"kg"});
+  const inp = el("input",{type:"number",step:"0.1",inputmode:"decimal",placeholder:"--,-"});
   const dte = el("input",{type:"date",value:TODAY});
   out.appendChild(el("div",{class:"card"},[
-    el("label",{class:"fl",text:"Registo de peso"}),
-    el("div",{class:"wrow"},[
-      el("div",{},[dte]), el("div",{},[inp]),
-      el("button",{class:"btn",text:"Guardar",onclick:()=>{
-        const v = parseFloat(inp.value); if(!(v>0)) return;
-        saveWeight(dte.value||TODAY, Math.round(v*10)/10); inp.value="";
+    el("label",{class:"fl",text:"Peso de hoje"}),
+    el("div",{class:"wbig"},[
+      inp, el("p",{class:"u",text:"quilos"}), dte,
+      el("button",{class:"btn",text:"Guardar peso",onclick:()=>{
+        const v = parseFloat(String(inp.value).replace(",",".")); if(!(v>0)){ toast("Escreve o peso"); inp.focus(); return; }
+        saveWeight(dte.value||TODAY, Math.round(v*10)/10); inp.value=""; toast("Peso guardado");
       }})
     ]),
     el("p",{class:"how",text:"Pesa-te sempre nas mesmas condições. O que conta é a média de 7 dias, não o número de um dia."})
@@ -704,6 +723,46 @@ function viewShop(){
   return out;
 }
 
+/* ---------- início ---------- */
+const FIXED = [
+ ["⏱","Pré-treino: 1 h antes, só hidratos. Se treinares logo a seguir a uma refeição, toma no fim."],
+ ["🥣","Pequeno-almoço de tirada longa: até 3 h antes de correr e com pouca gordura."],
+ ["🔁","Em dia de tirada longa, o meio da manhã é a recuperação: até 1 h depois de voltar."],
+ ["🍽","Almoço e jantar: 1 hidrato + 1 proteína + 1 gordura. Verduras à vontade."],
+ ["🐟","Salmão, sardinha, cavala e ovos já trazem gordura — não somes mais (ovos ao jantar: meia dose)."],
+ ["🧀","Queijo raclette: 1 vez por semana."]
+];
+function viewHome(){
+  const out = document.createDocumentFragment();
+  RACES.filter(r=>r.date).forEach(r=>{
+    const n = Math.ceil((parse(r.date) - parse(TODAY))/86400000);
+    out.appendChild(el("div",{class:"race",style:"background:var(--larga)"},[
+      el("div",{class:"n"},[document.createTextNode(String(n)), el("small",{text:"dias"})]),
+      el("b",{text:r.name}),
+      el("span",{text:"domingo, 14 de março de 2027"})
+    ]));
+  });
+  RACES.filter(r=>!r.date).forEach(r=>{
+    out.appendChild(el("div",{class:"race",style:"background:var(--descanso)"},[
+      el("b",{text:r.name}), el("span",{text:"data por confirmar"})
+    ]));
+  });
+
+  const g = el("div",{class:"tgrid"});
+  TYPES.forEach(t=> g.appendChild(el("div",{class:"tcard",style:"background:"+t.color},[
+    el("b",{text:t.label}),
+    el("div",{class:"kc",text:kcal(t.idx)+" kcal"}),
+    el("span",{text:DAYS[t.idx].c+" HC · "+DAYS[t.idx].p+" P · "+DAYS[t.idx].f+" G"}),
+    el("span",{text:WHY[t.id]})
+  ])));
+  out.appendChild(el("div",{class:"card"},[el("label",{class:"fl",text:"Os quatro dias do plano"}), g]));
+
+  const rl = el("div",{class:"rules"});
+  FIXED.forEach(r=> rl.appendChild(el("div",{class:"rule"},[el("i",{text:r[0]}), el("span",{text:r[1]})])));
+  out.appendChild(el("div",{class:"card"},[el("label",{class:"fl",text:"Regras fixas"}), rl]));
+  return out;
+}
+
 /* ---------- regras ---------- */
 function viewRules(){
   const out = document.createDocumentFragment();
@@ -776,6 +835,7 @@ function viewRules(){
 
 /* ---------- render ---------- */
 const TABS = [
+ {id:"inicio",label:"Início", fn:viewHome},
  {id:"hoje",  label:"Dia",    fn:viewDay},
  {id:"semana",label:"Semana", fn:viewWeek},
  {id:"plano", label:"Plano",  fn:viewPlan},
