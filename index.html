@@ -335,93 +335,101 @@ function renderCd(){
 }
 
 /* ---------- vista: hoje ---------- */
+function rowLine(label, sub, color, onX){
+  return el("div",{class:"wd",style:"--k:"+color},[
+    el("div",{class:"top"},[
+      el("b",{style:"font-family:var(--body);font-weight:700;font-size:1rem;text-transform:none",text:label}),
+      el("span",{class:"k",text:sub||""}),
+      onX? el("button",{class:"xbtn",text:"✕","aria-label":"tirar",onclick:onX}) : null
+    ])
+  ]);
+}
 function viewDay(){
   const out = document.createDocumentFragment();
   const rec = day(cur), t = typeOf(dayType(cur)), D = DAYS[t.idx];
 
   const d0 = parse(cur);
-  const nav = el("div",{class:"dnav"},[
+  out.appendChild(el("div",{class:"dnav"},[
     el("button",{text:"‹","aria-label":"dia anterior",onclick:()=>{d0.setDate(d0.getDate()-1);cur=iso(d0);render();}}),
     el("div",{class:"lbl"},[el("b",{text:fmtDate(cur)}), el("span",{text: cur===TODAY? "hoje" : ""})]),
     cur!==TODAY? el("button",{class:"today-btn",text:"hoje",onclick:()=>{cur=TODAY;render();}}) : null,
     el("button",{text:"›","aria-label":"dia seguinte",onclick:()=>{d0.setDate(d0.getDate()+1);cur=iso(d0);render();}})
-  ]);
-  out.appendChild(nav);
+  ]));
 
-  const head = el("div",{class:"dhead",style:"background:"+t.color},[
+  out.appendChild(el("div",{class:"dhead",style:"background:"+t.color},[
     el("div",{class:"t",text:t.label}),
     el("div",{class:"k",text:kcal(t.idx)+" kcal · "+D.c+" HC · "+D.p+" P · "+D.f+" G"}),
     el("div",{class:"why",text:WHY[t.id]})
-  ]);
-  out.appendChild(head);
+  ]));
 
-  /* treino */
-  const extra = rec.extra || [];
-  const chips = el("div",{class:"chips"});
-  SESSIONS.forEach(s=>{
-    chips.appendChild(el("button",{class:"chip",text:s.label,"aria-pressed":extra.includes(s.id)?"true":"false",
-      onclick:()=>{
-        const n = extra.includes(s.id)? extra.filter(x=>x!==s.id) : extra.concat([s.id]);
-        saveDay(cur,{extra:n, type:null});
-      }}));
-  });
-  /* o que o Strava registou */
+  /* ---- o treino do dia ---- */
+  const card = el("div",{class:"card"});
+  card.appendChild(el("label",{class:"fl",text:"Treino do dia"}));
+
   const acts = stravaDay(cur);
-  const sv = el("div",{class:"card"});
-  sv.appendChild(el("label",{class:"fl",text:"O que fizeste — do Strava"}));
-  if(acts.length){
-    acts.forEach(a=>{
-      sv.appendChild(el("div",{class:"wd",style:"--k:"+typeOf(typeFor([actKind(a)])).color},[
-        el("div",{class:"top"},[
-          el("b",{style:"font-family:var(--body);font-weight:700;font-size:1rem",text:a.name}),
-          el("span",{class:"k",text:(SESSIONS.find(x=>x.id===actKind(a))||{}).label||a.sport})
-        ]),
-        el("div",{class:"sm muted",text:actLine(a)}),
-        a.desc? el("div",{class:"sm muted",text:a.desc}) : null
-      ]));
-    });
-    sv.appendChild(el("p",{class:"how",text:"Vem do Strava e já conta para o dia alimentar. Se estiver errado, muda a coluna em baixo."}));
-  } else {
-    sv.appendChild(el("p",{class:"how",text: cur > TODAY? "Ainda está para vir." : "Sem registo no Strava neste dia. Se treinaste sem relógio, marca em baixo."}));
-  }
-  out.appendChild(sv);
+  acts.forEach(a=> card.appendChild(rowLine(a.name || (SESSIONS.find(x=>x.id===actKind(a))||{}).label || a.sport,
+    actLine(a)+" · Strava", typeOf(typeFor([actKind(a)])).color, null)));
+  (rec.items||[]).forEach(id=>{
+    const it = weekItems(cur).find(x=>x.id===id); if(!it) return;
+    card.appendChild(rowLine(it.label, (SESSIONS.find(x=>x.id===it.kind)||{}).label||"",
+      typeOf(typeFor([it.kind])).color,
+      ()=> saveDay(cur,{items:(day(cur).items||[]).filter(x=>x!==id), saved:null})));
+  });
+  (rec.extra||[]).forEach((k,n)=>{
+    card.appendChild(rowLine((SESSIONS.find(x=>x.id===k)||{}).label||k, "fora do plano",
+      typeOf(typeFor([k])).color,
+      ()=> saveDay(cur,{extra:(day(cur).extra||[]).filter((x,m)=>m!==n), saved:null})));
+  });
+  if(!acts.length && !(rec.items||[]).length && !(rec.extra||[]).length)
+    card.appendChild(el("p",{class:"how",text: cur>TODAY? "Ainda nada marcado para este dia." : "Nada registado neste dia."}));
 
-  /* sessões que o David deixou para esta semana */
-  const items = weekItems(cur);
-  if(items.length){
-    const pool = el("div",{class:"chips"});
-    items.forEach(it=>{
-      const where = itemDay(cur, it.id);
-      const mine = where === cur;
-      const tag = (!where || mine)? "" : " · "+DOW[parse(where).getDay()].slice(0,3);
-      pool.appendChild(el("button",{class:"chip"+(where&&!mine?" used":""),text:(mine?"✓ ":"")+it.label+tag,
-        "aria-pressed": mine?"true":"false", onclick:()=>toggleItem(cur, it.id)}));
-    });
-    const doneN = items.filter(it=>itemDay(cur,it.id)).length;
-    const left = weekDates(cur).filter(d=> d >= cur).length;
-    out.appendChild(el("div",{class:"card"},[
-      el("label",{class:"fl",text:"Sessões desta semana (David)"}), pool,
-      el("p",{class:"how",text:"Toca na que vais fazer hoje. "+doneN+" de "+items.length+" colocadas"+
-        (items.length-doneN? " · faltam "+(items.length-doneN)+(items.length-doneN===1?" sessão":" sessões")+" para "+left+(left===1?" dia":" dias")+", hoje incluído" : " · semana completa")})
-    ]));
+  /* dropdown */
+  const sel = document.createElement("select");
+  sel.className = "sel";
+  const pend = weekItems(cur).filter(it=> !itemDay(cur, it.id));
+  const ph = document.createElement("option"); ph.value=""; ph.textContent="— escolher um treino —"; sel.appendChild(ph);
+  if(pend.length){
+    const g = document.createElement("optgroup"); g.label = "Plano desta semana";
+    pend.forEach(it=>{ const o=document.createElement("option"); o.value="w:"+it.id;
+      o.textContent = it.label + " ("+((SESSIONS.find(x=>x.id===it.kind)||{}).label||"")+")"; g.appendChild(o); });
+    sel.appendChild(g);
   }
+  const g2 = document.createElement("optgroup"); g2.label = "Fora do plano";
+  SESSIONS.forEach(x=>{ const o=document.createElement("option"); o.value="k:"+x.id; o.textContent=x.label; g2.appendChild(o); });
+  sel.appendChild(g2);
+
+  card.appendChild(el("label",{class:"fl",text:"Juntar o que fizeste"}));
+  card.appendChild(el("div",{class:"row2"},[sel,
+    el("button",{class:"btn",text:"Juntar",onclick:()=>{
+      const v = sel.value; if(!v){ toast("Escolhe um treino na lista"); return; }
+      if(v.slice(0,2)==="w:") toggleItem(cur, v.slice(2));
+      else saveDay(cur,{extra:(day(cur).extra||[]).concat([v.slice(2)]), saved:null});
+    }})]));
+
+  const note = el("textarea",{placeholder:"Como correu, sensações, local…"});
+  note.value = rec.note || "";
+  note.addEventListener("change",()=>saveDay(cur,{note:note.value}));
+  card.appendChild(el("label",{class:"fl",text:"Notas"}));
+  card.appendChild(note);
+
+  /* coluna manual */
   const tsel = el("div",{class:"tsel"});
   TYPES.forEach(x=>{
     tsel.appendChild(el("button",{class:"chip",text:x.label,style:"--k:"+x.color,
       "aria-pressed": (rec.type===x.id)?"true":"false",
       onclick:()=> saveDay(cur,{type: rec.type===x.id? null : x.id})}));
   });
-  const note = el("textarea",{placeholder:"Sessão do David, sensações, local…"});
-  note.value = rec.note || "";
-  note.addEventListener("change",()=>saveDay(cur,{note:note.value}));
+  card.appendChild(el("label",{class:"fl",text:"Forçar outra coluna do plano (opcional)"}));
+  card.appendChild(tsel);
 
-  out.appendChild(el("div",{class:"card"},[
-    el("label",{class:"fl",text: weekItems(cur).length? "Outro treino, fora do plano do David" : "Treino do dia"}), chips,
-    el("label",{class:"fl",text:"Dia alimentar (deixa em branco para seguir a regra)"}), tsel,
-    el("label",{class:"fl",text:"Notas"}), note
+  /* guardar */
+  card.appendChild(el("div",{class:"row2",style:"margin-top:16px"},[
+    el("button",{class:"btn",text: rec.saved? "Guardado ✓" : "Guardar o dia",
+      onclick:()=>{ saveDay(cur,{saved:new Date().toISOString()}); toast("Dia guardado"); }}),
+    el("span",{class:"sm muted",text: rec.saved? "guardado às "+new Date(rec.saved).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"}) : "tudo se guarda sozinho; isto marca o dia como fechado"})
   ]));
+  out.appendChild(card);
 
-  /* refeições */
   D.meals.forEach((m, mi)=> out.appendChild(renderMeal(m, mi, t, rec)));
   return out;
 }
@@ -489,22 +497,47 @@ function renderMeal(m, mi, t, rec){
 }
 
 /* ---------- vista: semana ---------- */
+const SRC = {david:"David", nado:"Natação", meu:"Meu"};
 function viewWeek(){
   const out = document.createDocumentFragment();
   const base = parse(cur); const off = (base.getDay()+6)%7;
   const mon = new Date(base); mon.setDate(base.getDate()-off);
-  const head = el("div",{class:"dnav"},[
+  const mk = iso(mon);
+  out.appendChild(el("div",{class:"dnav"},[
     el("button",{text:"‹",onclick:()=>{const d=new Date(mon);d.setDate(d.getDate()-7);cur=iso(d);render();}}),
     el("div",{class:"lbl"},[el("b",{text:"Semana de "+mon.getDate()+" "+MON[mon.getMonth()]})]),
     el("button",{text:"›",onclick:()=>{const d=new Date(mon);d.setDate(d.getDate()+7);cur=iso(d);render();}})
-  ]);
-  out.appendChild(head);
+  ]));
 
+  /* plano da semana */
+  const items = weekItems(mk);
+  const pc = el("div",{class:"card"});
+  pc.appendChild(el("label",{class:"fl",text:"Plano desta semana"}));
+  if(items.length){
+    items.forEach(it=>{
+      const where = itemDay(mk, it.id);
+      pc.appendChild(el("div",{class:"wd",style:"--k:"+typeOf(typeFor([it.kind])).color},[
+        el("div",{class:"top"},[
+          el("b",{style:"font-family:var(--body);font-weight:700;font-size:1rem;text-transform:none",text:it.label}),
+          el("span",{class:"d",text:(SRC[it.src]||"")}),
+          el("span",{class:"k",text: where? cap(DOW[parse(where).getDay()]) : "por fazer"})
+        ])
+      ]));
+    });
+    const doneN = items.filter(it=>itemDay(mk, it.id)).length;
+    pc.appendChild(el("p",{class:"how",text: doneN+" de "+items.length+" feitas."}));
+  } else {
+    pc.appendChild(el("p",{class:"how",text:"Ainda não tens plano para esta semana. Manda-me o do David no chat e eu ponho-o aqui, com a natação."}));
+  }
+  out.appendChild(pc);
+
+  /* os dias */
   const wk = el("div",{class:"wk"}); let tot = 0;
   for(let i=0;i<7;i++){
     const d = new Date(mon); d.setDate(mon.getDate()+i); const ds = iso(d);
     const rec = day(ds), t = typeOf(dayType(ds)); tot += kcal(t.idx);
-    const labels = effSess(ds).map(id=>(SESSIONS.find(s=>s.id===id)||{}).label).filter(Boolean);
+    const done = ((rec.items)||[]).map(id=>(weekItems(ds).find(x=>x.id===id)||{}).label).filter(Boolean)
+      .concat((rec.extra||[]).map(k=>(SESSIONS.find(x=>x.id===k)||{}).label).filter(Boolean));
     wk.appendChild(el("div",{class:"wd"+(ds===TODAY?" today":""),style:"--k:"+t.color,
       onclick:()=>{cur=ds;tab="hoje";render();}},[
       el("div",{class:"top"},[
@@ -512,19 +545,13 @@ function viewWeek(){
         el("span",{class:"d",text:d.getDate()+" "+MON[d.getMonth()]}),
         el("span",{class:"k",text:t.label+" · "+kcal(t.idx)+" kcal"})
       ]),
-      el("div",{class:"sm muted",text: (((rec.items)||[]).map(id=>(weekItems(ds).find(i=>i.id===id)||{}).label).filter(Boolean)
-        .concat((rec.extra||[]).map(id=>(SESSIONS.find(s=>s.id===id)||{}).label).filter(Boolean)).join(" + ")) || "sem treino"}),
       stravaDay(ds).length? el("div",{class:"sm",style:"color:var(--k);font-weight:600",
-        text: stravaDay(ds).map(a=>a.name+" — "+actLine(a)).join(" | ")}) : null,
-      rec.note? el("div",{class:"sm muted",text:rec.note}) : null
+        text: stravaDay(ds).map(a=>actLine(a)).join(" | ")}) : null,
+      done.length? el("div",{class:"sm muted",text:done.join(" + ")}) : (stravaDay(ds).length? null : el("div",{class:"sm muted",text:"sem treino"})),
+      rec.saved? el("div",{class:"sm",style:"color:var(--fuerza);font-weight:600",text:"✓ guardado"}) : null
     ]));
   }
   out.appendChild(wk);
-  const pend = weekItems(iso(mon)).filter(it=>!itemDay(iso(mon), it.id));
-  if(pend.length) out.appendChild(el("div",{class:"card"},[
-    el("label",{class:"fl",text:"Por colocar esta semana"}),
-    el("p",{text: pend.map(p=>p.label).join(" · ")})
-  ]));
   out.appendChild(el("p",{class:"sm muted",text:"Total da semana: "+tot.toLocaleString("pt-PT")+" kcal · média "+Math.round(tot/7).toLocaleString("pt-PT")+" kcal/dia. Toca num dia para o abrir."}));
   return out;
 }
