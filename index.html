@@ -210,9 +210,22 @@ let cur = TODAY, tab = "hoje";
 let store = {days:{}, weights:{}, shop:{}, weeks:{}};
 function put(coll, id, data){ memSet(coll, store[coll]); }
 function del(coll, id){ memSet(coll, store[coll]); }
+function syncWeek(){
+  fetch("semana.json?t="+Date.now(), {cache:"no-store"})
+    .then(r=> r.ok? r.json() : null)
+    .then(w=>{
+      if(!w || !w.semana || !Array.isArray(w.items)) return;
+      if((w.v||0) <= (mem("syncV")||0)) return;
+      const next = Object.assign({}, store.weeks); next[w.semana] = {items:w.items};
+      store.weeks = next; memSet("weeks", next); memSet("syncV", w.v||0);
+      render(); toast("Plano do David atualizado");
+    }).catch(()=>{});
+}
 function boot(){
   ["days","weights","shop","weeks"].forEach(k=> store[k] = mem(k)||{});
   render();
+  syncWeek();
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) syncWeek(); });
   if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
 }
 
