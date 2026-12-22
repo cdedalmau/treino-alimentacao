@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Treino e Alimentação</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f8f4ee">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#f8f4ee; --surface:#fffefb; --ink:#4a352c; --muted:#7d6a5f; --line:#ebe0d5;
+ --p:#cf8f7c; --c:#e6c56e; --f:#93a886; --v:#b9cba9; --m:#cdbfae;
+ --descanso:#86667f; --fuerza:#64775a; --running:#9a6a2a; --larga:#b0624a;
+ --display:"Josefin Sans","Avenir Next",system-ui,sans-serif;
+ --body:"Quicksand","Avenir Next",system-ui,sans-serif;
+ color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--body);padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+
+/* header */
+header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hrow{display:flex;align-items:center;gap:14px;padding:12px 0 10px;flex-wrap:wrap}
+.hrow h1{font-size:1.35rem;line-height:1.1;flex:1;min-width:150px}
+.cd{display:flex;gap:8px;flex-wrap:wrap}
+.cd span{background:var(--bg);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.cd b{color:var(--ink);font-variant-numeric:tabular-nums}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;border-radius:999px;padding:7px 15px;font-weight:600;font-size:.93rem;color:var(--muted);white-space:nowrap}
+nav button[aria-selected="true"]{background:var(--ink);color:#fffdf9}
+
+main{padding:18px 0 56px}
+.card{background:var(--surface);border-radius:22px;padding:18px 20px;box-shadow:0 1px 2px rgba(74,53,44,.05),0 8px 24px rgba(74,53,44,.045);margin-bottom:14px}
+.muted{color:var(--muted)}
+.sm{font-size:.86rem}
+
+/* day nav */
+.dnav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.dnav button{background:var(--surface);border:1px solid var(--line);border-radius:999px;width:38px;height:38px;flex:none;color:var(--ink);font-size:1.1rem;line-height:1}
+.dnav .lbl{flex:1;text-align:center}
+.dnav .lbl b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:400}
+.dnav .lbl span{font-size:.82rem;color:var(--muted)}
+.today-btn{width:auto!important;padding:0 14px;font-size:.85rem!important;font-weight:600}
+
+/* day head */
+.dhead{border-radius:22px;padding:16px 20px;color:#fffdf9;margin-bottom:14px}
+.dhead .t{font-family:var(--display);font-size:1.55rem;line-height:1.1}
+.dhead .k{font-size:.92rem;opacity:.95;margin-top:3px}
+.dhead .why{font-size:.8rem;opacity:.85;margin-top:8px}
+
+/* sessions */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 13px;font-size:.87rem;font-weight:600;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fffdf9}
+.tsel{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.tsel .chip[aria-pressed="true"]{background:var(--k);border-color:var(--k)}
+label.fl{display:block;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+textarea,input[type=text],input[type=number],input[type=date]{width:100%;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 13px;color:var(--ink)}
+textarea{min-height:62px;resize:vertical}
+
+/* meals */
+.meal{margin-bottom:12px}
+.mh{display:flex;align-items:baseline;gap:10px;padding:0 2px 8px}
+.mh h3{font-size:1.2rem;flex:1}
+.mh .kc{font-size:.82rem;color:var(--muted);font-weight:600;white-space:nowrap}
+.opts{display:grid;gap:9px}
+.opt{background:var(--surface);border:2px solid transparent;border-radius:18px;padding:13px 16px;box-shadow:0 1px 2px rgba(74,53,44,.05)}
+.opt.sel{border-color:var(--k)}
+.opt .oh{display:flex;align-items:center;gap:10px}
+.opt .oh b{flex:1;font-weight:700;font-size:1rem}
+.opt .oh .kc{font-size:.8rem;color:var(--muted);font-weight:600}
+.tick{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;padding:0;color:transparent}
+.opt.sel .tick{background:var(--k);border-color:var(--k);color:#fffdf9}
+.items{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.items li{display:grid;grid-template-columns:9px 1fr auto;gap:10px;align-items:baseline;font-size:.93rem}
+.items .dot{width:8px;height:8px;border-radius:50%;align-self:center}
+.items .q{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.items small{grid-column:2/4;font-size:.78rem;color:var(--muted);margin-top:-2px}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pick .opt{padding:13px 15px}
+.how{font-size:.84rem;color:var(--muted);margin:2px 0 0}
+.vegline{background:color-mix(in srgb,var(--v) 30%,var(--bg));border-radius:14px;padding:9px 16px;font-size:.89rem;margin-top:9px}
+.offbtn{background:none;border:1px dashed var(--line);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:600;color:var(--muted);margin-top:8px}
+.offbtn[aria-pressed="true"]{border-style:solid;background:var(--bg);color:var(--ink)}
+.off .opts{opacity:.4}
+
+/* week */
+.wk{display:grid;gap:9px}
+.wd{background:var(--surface);border-radius:18px;padding:12px 16px;box-shadow:0 1px 2px rgba(74,53,44,.05);border-left:6px solid var(--k);display:grid;gap:6px}
+.wd .top{display:flex;align-items:baseline;gap:10px}
+.wd .top b{font-family:var(--display);font-weight:400;font-size:1.15rem;text-transform:capitalize}
+.wd .top .d{font-size:.8rem;color:var(--muted);flex:1}
+.wd .top .k{font-size:.82rem;font-weight:700;color:var(--k);white-space:nowrap}
+.wd.today{outline:2px solid var(--ink);outline-offset:1px}
+
+/* table */
+.tbx{background:var(--surface);border-radius:20px;overflow:auto;box-shadow:0 1px 2px rgba(74,53,44,.05)}
+table.tb{width:100%;border-collapse:collapse;font-size:.88rem;min-width:560px}
+.tb th,.tb td{padding:6px 9px;text-align:center;font-weight:500;vertical-align:middle}
+.tb th:first-child{text-align:left;width:34%;padding-left:16px}
+.tb thead th{color:#fffdf9;padding:9px;font-family:var(--display);font-size:1rem}
+.tb .mr>*{background:color-mix(in srgb,var(--larga) 16%,var(--surface));font-weight:700}
+.tb .mr th{font-family:var(--display);font-weight:400;font-size:1.15rem}
+.tb .or th{font-weight:700;padding-top:10px}
+.tb .ir>*{border-top:1px solid var(--line)}
+.tb .ir .q{font-weight:700;font-variant-numeric:tabular-nums}
+.tb .no{color:#cdbfae}
+.tb small{display:block;font-size:.73rem;color:var(--muted)}
+.tb thead small{color:#fffdf9;opacity:.92;font-weight:500}
+.tb thead th div{font-size:1.15rem;line-height:1.15}
+.tb .vg td{text-align:left;background:color-mix(in srgb,var(--v) 26%,var(--bg))}
+
+/* peso */
+.wrow{display:flex;gap:9px;align-items:flex-end}
+.wrow>div{flex:1}
+.btn{background:var(--ink);color:#fffdf9;border:0;border-radius:14px;padding:11px 20px;font-weight:700}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.wlist{list-style:none;margin:12px 0 0;padding:0;font-size:.92rem}
+.wlist li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.wlist li span{flex:1;color:var(--muted)}
+.wlist li b{font-variant-numeric:tabular-nums}
+.wlist li button{background:none;border:0;color:var(--muted);font-size:.85rem;padding:0 4px}
+.spark{width:100%;height:120px;margin-top:12px}
+.spark path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.spark .raw{stroke:var(--line)}
+.spark .avg{stroke:var(--fuerza)}
+.spark circle{fill:var(--fuerza)}
+
+/* compra */
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.shop ul{list-style:none;margin:0;padding:0}
+.shop li{display:flex;align-items:center;gap:11px;padding:6px 0;border-top:1px solid var(--line)}
+.shop li:first-child{border-top:0}
+.shop input{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:none;border:2px solid var(--line);border-radius:7px;background:var(--bg);display:grid;place-items:center;margin:0}
+.shop input:checked{background:var(--fuerza);border-color:var(--fuerza)}
+.shop input:checked::after{content:"";width:6px;height:11px;border:solid #fffdf9;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.shop label{flex:1;cursor:pointer}
+.shop input:checked+label{text-decoration:line-through;color:var(--muted)}
+
+.status{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fffdf9;border-radius:999px;padding:8px 18px;font-size:.85rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.status.on{opacity:1}
+footer{color:var(--muted);font-size:.82rem;padding:8px 0 28px;text-align:center}
+@media(max-width:640px){.pick{grid-template-columns:1fr}.hrow h1{font-size:1.15rem}}
+</style></head><body>
+<header><div class="wrap">
+ <div class="hrow">
+  <h1>Treino &amp; Alimentação</h1>
+  <div class="cd" id="cd"></div>
+ </div>
+ <nav id="nav" role="tablist"></nav>
+</div></header>
+<main class="wrap" id="main"></main>
+<footer class="wrap">Plano alimentar de Antonia Gutiérrez Escribano (@nutricion.age)</footer>
+<div class="status" id="status"></div>
+<script type="application/json" id="plan">{"subtitle": "Bajar grasa sin perder entrenamientos y llegar fuerte a la maratón. Se elige una opción por comida, según el día.", "goal": "Bajar grasa", "sport": "Maratón en marzo, running y natación", "avoid": "", "date": "Diciembre 2026", "foot": "", "pro": "Antonia Gutiérrez Escribano", "contact": "@nutricion.age", "v": 1, "days": [{"name": "Descanso", "freq": "", "lead": "Sin entreno", "p": "165", "c": "230", "f": "80", "meals": [{"name": "Desayuno", "hour": "", "note": "En tirada larga, hasta 3 h antes de correr y con poca grasa.", "p": "30", "c": "45", "f": "20", "pick": "", "plain": "", "options": [{"title": "Tostadas con huevos revueltos y queso fresco", "how": "", "p": "30", "c": "44", "f": "21", "w": "", "items": [{"t": "p", "n": "Huevo", "q": "2 u. (≈110 g)", "s": ""}, {"t": "p", "n": "Claras de huevo", "q": "60 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "45 g", "s": ""}, {"t": "m", "n": "Queso fresco", "q": "40 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "5 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "150 g", "s": ""}]}, {"title": "Yogur con avena, plátano y frutos secos", "how": "", "p": "30", "c": "44", "f": "21", "w": "", "items": [{"t": "p", "n": "Yogur de proteínas", "q": "220 g", "s": ""}, {"t": "c", "n": "Copos de avena", "q": "20 g", "s": ""}, {"t": "c", "n": "Plátano", "q": "100 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "30 g", "s": ""}]}, {"title": "Tostadas con aceite, tomate y jamón", "how": "", "p": "30", "c": "44", "f": "20", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "70 g", "s": ""}, {"t": "v", "n": "Tomate", "q": "80 g", "s": ""}, {"t": "p", "n": "Jamón serrano", "q": "25 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "15 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas (puede ser el bebible o el normal del dia)", "q": "150 g", "s": ""}]}]}, {"name": "Media mañana", "hour": "", "note": "En tirada larga es la recuperación: al volver, antes de 1 h. Si al volver ya es hora de comer, se puede hacer la comida directamente.", "p": "15", "c": "30", "f": "12", "pick": "", "plain": "", "options": [{"title": "Yogur con fruta y frutos secos", "how": "", "p": "15", "c": "30", "f": "13", "w": "", "items": [{"t": "p", "n": "Yogur de proteínas", "q": "115 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "185 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "20 g", "s": ""}]}, {"title": "Tostada de queso fresco y fruta", "how": "", "p": "15", "c": "29", "f": "11", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "20 g", "s": ""}, {"t": "m", "n": "Queso fresco", "q": "105 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "120 g", "s": ""}]}]}, {"name": "Comida", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "45", "c": "60", "f": "16", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈48 g", "p": "", "c": "", "f": "", "w": "en crudo (el pan, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "60 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "170 g (≈1½ vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "70 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "280 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "65 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "75 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}]}, {"title": "Proteína", "how": "≈33 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "145 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "155 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "155 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "205 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "165 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "140 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 185 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈10 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "10 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "65 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "15 g", "s": ""}, {"t": "f", "n": "Aceitunas", "q": "65 g", "s": "sin hueso"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Berenjena", "q": "", "s": ""}, {"t": "v", "n": "Champiñones", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Zanahoria", "q": "", "s": ""}, {"t": "v", "n": "Brócoli", "q": "", "s": ""}]}]}, {"name": "Merienda", "hour": "", "note": "", "p": "30", "c": "40", "f": "10", "pick": "", "plain": "", "options": [{"title": "Yogur o kéfir con fruta y frutos secos", "how": "", "p": "30", "c": "40", "f": "9", "w": "", "items": [{"t": "p", "n": "Yogur / kéfir", "q": "260 g", "s": "mejor uno alto en proteínas"}, {"t": "c", "n": "Granola", "q": "15 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "1 u", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "10 g", "s": ""}]}, {"title": "Sándwich de pavo y queso", "how": "", "p": "30", "c": "41", "f": "6", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "80 g", "s": ""}, {"t": "p", "n": "Pechuga de pavo en lonchas", "q": "85 g", "s": ""}, {"t": "m", "n": "Mozzarella light", "q": "50 g", "s": ""}]}]}, {"name": "Cena", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "45", "c": "55", "f": "22", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈43 g", "p": "", "c": "", "f": "", "w": "en crudo (pan y tortillas, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "55 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "155 g (≈1¼ vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "60 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "255 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "60 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "65 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "90 g", "s": ""}, {"t": "c", "n": "Tortillas de trigo", "q": "85 g", "s": "≈40 g cada una"}]}, {"title": "Proteína", "how": "≈33 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "145 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "155 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "155 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "205 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "165 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "140 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 185 g", "s": "ya trae grasa: usar media ración de grasa"}, {"t": "p", "n": "Salmón, sardinas o caballa", "q": "165 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈16 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "15 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "105 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "30 g", "s": ""}, {"t": "f", "n": "Queso raclette + aceite", "q": "40 g + 5 g", "s": "1 vez por semana"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Pimiento", "q": "", "s": ""}, {"t": "v", "n": "Tomate", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Espinacas", "q": "", "s": ""}, {"t": "v", "n": "Ensalada verde", "q": "", "s": ""}]}]}]}, {"name": "Fuerza", "freq": "", "lead": "También natación", "p": "175", "c": "345", "f": "80", "meals": [{"name": "Desayuno", "hour": "", "note": "En tirada larga, hasta 3 h antes de correr y con poca grasa.", "p": "30", "c": "50", "f": "20", "pick": "", "plain": "", "options": [{"title": "Tostadas con huevos revueltos y queso fresco", "how": "", "p": "30", "c": "49", "f": "22", "w": "", "items": [{"t": "p", "n": "Huevo", "q": "2 u. (≈110 g)", "s": ""}, {"t": "p", "n": "Claras de huevo", "q": "55 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "55 g", "s": ""}, {"t": "m", "n": "Queso fresco", "q": "40 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "5 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "150 g", "s": ""}]}, {"title": "Yogur con avena, plátano y frutos secos", "how": "", "p": "30", "c": "49", "f": "19", "w": "", "items": [{"t": "p", "n": "Yogur de proteínas", "q": "210 g", "s": ""}, {"t": "c", "n": "Copos de avena", "q": "30 g", "s": ""}, {"t": "c", "n": "Plátano", "q": "100 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "25 g", "s": ""}]}, {"title": "Tostadas con aceite, tomate y jamón", "how": "", "p": "29", "c": "49", "f": "19", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "80 g", "s": ""}, {"t": "v", "n": "Tomate", "q": "80 g", "s": ""}, {"t": "p", "n": "Jamón serrano", "q": "20 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "15 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas (puede ser el bebible o el normal del dia)", "q": "150 g", "s": ""}]}]}, {"name": "Pre-entreno", "hour": "", "note": "1 hora antes, solo hidratos. Si entrena después de una comida, tomarlo al terminar.", "p": "0", "c": "28", "f": "0", "pick": "", "plain": "", "options": [{"title": "Opción 1", "how": "", "p": "1", "c": "28", "f": "0", "w": "", "items": [{"t": "c", "n": "Plátano", "q": "135 g", "s": ""}]}, {"title": "Opción 2", "how": "", "p": "3", "c": "28", "f": "0", "w": "", "items": [{"t": "c", "n": "Pan blanco", "q": "30 g", "s": ""}, {"t": "c", "n": "Miel", "q": "15 g", "s": ""}]}, {"title": "Opción 3", "how": "", "p": "2", "c": "28", "f": "1", "w": "", "items": [{"t": "c", "n": "Tortitas de arroz", "q": "20 g", "s": ""}, {"t": "c", "n": "Miel", "q": "15 g", "s": ""}]}]}, {"name": "Media mañana", "hour": "", "note": "En tirada larga es la recuperación: al volver, antes de 1 h. Si al volver ya es hora de comer, se puede hacer la comida directamente.", "p": "30", "c": "65", "f": "14", "pick": "", "plain": "", "options": [{"title": "Bocata de jamón y fruta", "how": "", "p": "28", "c": "66", "f": "14", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "90 g", "s": ""}, {"t": "p", "n": "Jamón serrano", "q": "65 g", "s": ""}, {"t": "v", "n": "Tomate", "q": "50 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "5 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "150 g", "s": ""}]}, {"title": "Pincho de tortilla con pan y yogur", "how": "", "p": "28", "c": "66", "f": "15", "w": "", "items": [{"t": "p", "n": "Tortilla de patata", "q": "120 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas (puede ser el bebible del día o hacerte vos tu shake con 1 scoop)", "q": "", "s": ""}]}]}, {"name": "Comida", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "45", "c": "90", "f": "14", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈78 g", "p": "", "c": "", "f": "", "w": "en crudo (el pan, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "100 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "280 g (≈2¼ vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "110 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "460 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "110 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "120 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "160 g", "s": ""}]}, {"title": "Proteína", "how": "≈33 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "145 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "155 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "155 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "205 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "165 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "140 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 185 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈8 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "10 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "55 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "15 g", "s": ""}, {"t": "f", "n": "Aceitunas", "q": "50 g", "s": "sin hueso"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Berenjena", "q": "", "s": ""}, {"t": "v", "n": "Champiñones", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Zanahoria", "q": "", "s": ""}, {"t": "v", "n": "Brócoli", "q": "", "s": ""}]}]}, {"name": "Merienda", "hour": "", "note": "", "p": "30", "c": "50", "f": "10", "pick": "", "plain": "", "options": [{"title": "Yogur o kéfir con fruta y frutos secos", "how": "", "p": "30", "c": "49", "f": "11", "w": "", "items": [{"t": "p", "n": "Yogur / kéfir", "q": "250 g", "s": "mejor uno alto en proteínas"}, {"t": "c", "n": "Granola", "q": "30 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "1 u", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "10 g", "s": ""}]}, {"title": "Sándwich de pavo y queso", "how": "", "p": "30", "c": "51", "f": "7", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}, {"t": "p", "n": "Pechuga de pavo en lonchas", "q": "75 g", "s": ""}, {"t": "m", "n": "Mozzarella light", "q": "50 g", "s": ""}]}]}, {"name": "Cena", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "40", "c": "62", "f": "22", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈50 g", "p": "", "c": "", "f": "", "w": "en crudo (pan y tortillas, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "65 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "180 g (≈1½ vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "70 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "295 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "70 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "80 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}, {"t": "c", "n": "Tortillas de trigo", "q": "95 g", "s": "≈40 g cada una"}]}, {"title": "Proteína", "how": "≈28 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "120 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "135 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "135 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "175 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "140 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "115 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 135 g", "s": "ya trae grasa: usar media ración de grasa"}, {"t": "p", "n": "Salmón, sardinas o caballa", "q": "140 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈16 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "15 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "105 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "30 g", "s": ""}, {"t": "f", "n": "Queso raclette + aceite", "q": "40 g + 5 g", "s": "1 vez por semana"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Pimiento", "q": "", "s": ""}, {"t": "v", "n": "Tomate", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Espinacas", "q": "", "s": ""}, {"t": "v", "n": "Ensalada verde", "q": "", "s": ""}]}]}]}, {"name": "Running", "freq": "", "lead": "Rodaje suave", "p": "175", "c": "345", "f": "80", "meals": [{"name": "Desayuno", "hour": "", "note": "En tirada larga, hasta 3 h antes de correr y con poca grasa.", "p": "30", "c": "50", "f": "20", "pick": "", "plain": "", "options": [{"title": "Tostadas con huevos revueltos y queso fresco", "how": "", "p": "30", "c": "49", "f": "22", "w": "", "items": [{"t": "p", "n": "Huevo", "q": "2 u. (≈110 g)", "s": ""}, {"t": "p", "n": "Claras de huevo", "q": "55 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "55 g", "s": ""}, {"t": "m", "n": "Queso fresco", "q": "40 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "5 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "150 g", "s": ""}]}, {"title": "Yogur con avena, plátano y frutos secos", "how": "", "p": "30", "c": "49", "f": "19", "w": "", "items": [{"t": "p", "n": "Yogur de proteínas", "q": "210 g", "s": ""}, {"t": "c", "n": "Copos de avena", "q": "30 g", "s": ""}, {"t": "c", "n": "Plátano", "q": "100 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "25 g", "s": ""}]}, {"title": "Tostadas con aceite, tomate y jamón", "how": "", "p": "29", "c": "49", "f": "19", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "80 g", "s": ""}, {"t": "v", "n": "Tomate", "q": "80 g", "s": ""}, {"t": "p", "n": "Jamón serrano", "q": "20 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "15 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas (puede ser el bebible o el normal del dia)", "q": "150 g", "s": ""}]}]}, {"name": "Pre-entreno", "hour": "", "note": "1 hora antes, solo hidratos. Si entrena después de una comida, tomarlo al terminar.", "p": "0", "c": "28", "f": "0", "pick": "", "plain": "", "options": [{"title": "Opción 1", "how": "", "p": "1", "c": "28", "f": "0", "w": "", "items": [{"t": "c", "n": "Plátano", "q": "135 g", "s": ""}]}, {"title": "Opción 2", "how": "", "p": "3", "c": "28", "f": "0", "w": "", "items": [{"t": "c", "n": "Pan blanco", "q": "30 g", "s": ""}, {"t": "c", "n": "Miel", "q": "15 g", "s": ""}]}, {"title": "Opción 3", "how": "", "p": "2", "c": "28", "f": "1", "w": "", "items": [{"t": "c", "n": "Tortitas de arroz", "q": "20 g", "s": ""}, {"t": "c", "n": "Miel", "q": "15 g", "s": ""}]}]}, {"name": "Media mañana", "hour": "", "note": "En tirada larga es la recuperación: al volver, antes de 1 h. Si al volver ya es hora de comer, se puede hacer la comida directamente.", "p": "30", "c": "65", "f": "14", "pick": "", "plain": "", "options": [{"title": "Bocata de jamón y fruta", "how": "", "p": "28", "c": "66", "f": "14", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "90 g", "s": ""}, {"t": "p", "n": "Jamón serrano", "q": "65 g", "s": ""}, {"t": "v", "n": "Tomate", "q": "50 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "5 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "150 g", "s": ""}]}, {"title": "Pincho de tortilla con pan y yogur", "how": "", "p": "28", "c": "66", "f": "15", "w": "", "items": [{"t": "p", "n": "Tortilla de patata", "q": "120 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas (puede ser el bebible del día o hacerte vos tu shake con 1 scoop)", "q": "", "s": ""}]}]}, {"name": "Comida", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "45", "c": "90", "f": "14", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈78 g", "p": "", "c": "", "f": "", "w": "en crudo (el pan, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "100 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "280 g (≈2¼ vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "110 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "460 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "110 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "120 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "160 g", "s": ""}]}, {"title": "Proteína", "how": "≈33 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "145 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "155 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "155 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "205 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "165 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "140 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 185 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈8 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "10 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "55 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "15 g", "s": ""}, {"t": "f", "n": "Aceitunas", "q": "50 g", "s": "sin hueso"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Berenjena", "q": "", "s": ""}, {"t": "v", "n": "Champiñones", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Zanahoria", "q": "", "s": ""}, {"t": "v", "n": "Brócoli", "q": "", "s": ""}]}]}, {"name": "Merienda", "hour": "", "note": "", "p": "30", "c": "50", "f": "10", "pick": "", "plain": "", "options": [{"title": "Yogur o kéfir con fruta y frutos secos", "how": "", "p": "30", "c": "49", "f": "11", "w": "", "items": [{"t": "p", "n": "Yogur / kéfir", "q": "250 g", "s": "mejor uno alto en proteínas"}, {"t": "c", "n": "Granola", "q": "30 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "1 u", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "10 g", "s": ""}]}, {"title": "Sándwich de pavo y queso", "how": "", "p": "30", "c": "51", "f": "7", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}, {"t": "p", "n": "Pechuga de pavo en lonchas", "q": "75 g", "s": ""}, {"t": "m", "n": "Mozzarella light", "q": "50 g", "s": ""}]}]}, {"name": "Cena", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "40", "c": "62", "f": "22", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈50 g", "p": "", "c": "", "f": "", "w": "en crudo (pan y tortillas, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "65 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "180 g (≈1½ vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "70 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "295 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "70 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "80 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}, {"t": "c", "n": "Tortillas de trigo", "q": "95 g", "s": "≈40 g cada una"}]}, {"title": "Proteína", "how": "≈28 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "120 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "135 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "135 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "175 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "140 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "115 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 135 g", "s": "ya trae grasa: usar media ración de grasa"}, {"t": "p", "n": "Salmón, sardinas o caballa", "q": "140 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈16 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "15 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "105 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "30 g", "s": ""}, {"t": "f", "n": "Queso raclette + aceite", "q": "40 g + 5 g", "s": "1 vez por semana"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Pimiento", "q": "", "s": ""}, {"t": "v", "n": "Tomate", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Espinacas", "q": "", "s": ""}, {"t": "v", "n": "Ensalada verde", "q": "", "s": ""}]}]}]}, {"name": "Tirada larga", "freq": "", "lead": "También series, o nadar y correr", "p": "175", "c": "420", "f": "80", "meals": [{"name": "Desayuno", "hour": "", "note": "En tirada larga, hasta 3 h antes de correr y con poca grasa.", "p": "20", "c": "55", "f": "5", "pick": "", "plain": "", "options": [{"title": "Tostadas con miel, plátano y yogur", "how": "", "p": "20", "c": "55", "f": "1", "w": "", "items": [{"t": "c", "n": "Pan blanco", "q": "60 g", "s": ""}, {"t": "c", "n": "Miel", "q": "10 g", "s": ""}, {"t": "c", "n": "Plátano", "q": "50 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas (puede ser el bebible)", "q": "140 g", "s": ""}]}, {"title": "Porridge con plátano y miel", "how": "Cocinar la avena con la leche y terminar con el plátano y la miel.", "p": "20", "c": "56", "f": "7", "w": "", "items": [{"t": "c", "n": "Copos de avena", "q": "45 g", "s": ""}, {"t": "m", "n": "Leche semidesnatada", "q": "200 ml", "s": ""}, {"t": "c", "n": "Plátano", "q": "60 g", "s": ""}, {"t": "c", "n": "Miel", "q": "5 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas", "q": "75 g", "s": ""}]}]}, {"name": "Pre-entreno", "hour": "", "note": "1 hora antes, solo hidratos. Si entrena después de una comida, tomarlo al terminar.", "p": "0", "c": "30", "f": "0", "pick": "", "plain": "", "options": [{"title": "Opción 1", "how": "", "p": "2", "c": "30", "f": "0", "w": "", "items": [{"t": "c", "n": "Plátano", "q": "145 g", "s": ""}]}, {"title": "Opción 2", "how": "", "p": "3", "c": "30", "f": "1", "w": "", "items": [{"t": "c", "n": "Pan blanco", "q": "35 g", "s": ""}, {"t": "c", "n": "Miel", "q": "15 g", "s": ""}]}, {"title": "Opción 3", "how": "", "p": "2", "c": "32", "f": "1", "w": "", "items": [{"t": "c", "n": "Tortitas de arroz", "q": "25 g", "s": ""}, {"t": "c", "n": "Miel", "q": "15 g", "s": ""}]}]}, {"name": "Durante el entreno", "hour": "", "note": "Según el entreno que toque.", "p": "0", "c": "70", "f": "0", "pick": "", "plain": "", "options": [{"title": "Series, o hasta 1 hora", "how": "", "p": "0", "c": "44", "f": "0", "w": "", "items": [{"t": "c", "n": "Gel de 22 g de hidratos", "q": "2 u.", "s": "uno antes de salir y otro a los 30 min"}]}, {"title": "Tirada larga, opción 1: geles de 22 g", "how": "", "p": "0", "c": "66", "f": "0", "w": "", "items": [{"t": "c", "n": "Gel de 22 g de hidratos", "q": "3 u.", "s": "uno antes de salir, otro a los 30 min y otro a la hora"}]}, {"title": "Tirada larga, opción 2: gel de 22 g + gel de 50-55 g", "how": "", "p": "0", "c": "75", "f": "0", "w": "", "items": [{"t": "c", "n": "Gel de 22 g de hidratos", "q": "1 u.", "s": "antes de salir"}, {"t": "c", "n": "Gel de 50-55 g de hidratos", "q": "1 u.", "s": "a los 30 min (el de 226ERS está bueno)"}]}, {"title": "También puede llevarse", "how": "", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "c", "n": "Gomitas o chuches", "q": "30 g", "s": "equivalen a un gel de 22 g"}]}]}, {"name": "Media mañana", "hour": "", "note": "En tirada larga es la recuperación: al volver, antes de 1 h. Si al volver ya es hora de comer, se puede hacer la comida directamente.", "p": "32", "c": "90", "f": "19", "pick": "", "plain": "", "options": [{"title": "Bocata de jamón y fruta", "how": "", "p": "34", "c": "90", "f": "21", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "140 g", "s": ""}, {"t": "p", "n": "Jamón serrano", "q": "65 g", "s": ""}, {"t": "v", "n": "Tomate", "q": "50 g", "s": ""}, {"t": "f", "n": "Aceite de oliva", "q": "10 g", "s": ""}, {"t": "c", "n": "Fruta", "q": "150 g", "s": ""}]}, {"title": "Pincho de tortilla con pan y yogur", "how": "", "p": "34", "c": "89", "f": "16", "w": "", "items": [{"t": "p", "n": "Tortilla de patata", "q": "120 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "145 g", "s": ""}, {"t": "p", "n": "Yogur de proteínas (puede ser el bebible del día o hacerte vos tu shake con 1 scoop)", "q": "", "s": ""}]}]}, {"name": "Comida", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "45", "c": "80", "f": "18", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈68 g", "p": "", "c": "", "f": "", "w": "en crudo (el pan, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "85 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "245 g (2 vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "95 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "400 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "95 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "105 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "140 g", "s": ""}]}, {"title": "Proteína", "how": "≈33 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "145 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "155 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "155 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "205 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "165 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "140 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 185 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈12 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "10 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "80 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "20 g", "s": ""}, {"t": "f", "n": "Aceitunas", "q": "75 g", "s": "sin hueso"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Berenjena", "q": "", "s": ""}, {"t": "v", "n": "Champiñones", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Zanahoria", "q": "", "s": ""}, {"t": "v", "n": "Brócoli", "q": "", "s": ""}]}]}, {"name": "Merienda", "hour": "", "note": "", "p": "30", "c": "35", "f": "12", "pick": "", "plain": "", "options": [{"title": "Yogur o kéfir con fruta y frutos secos", "how": "", "p": "30", "c": "34", "f": "11", "w": "", "items": [{"t": "p", "n": "Yogur / kéfir", "q": "260 g", "s": "mejor uno alto en proteínas"}, {"t": "c", "n": "Fruta", "q": "1 u", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "10 g", "s": ""}, {"t": "c", "n": "Granola", "q": "45 g", "s": ""}]}, {"title": "Sándwich de pavo y queso", "how": "", "p": "30", "c": "36", "f": "6", "w": "", "items": [{"t": "c", "n": "Pan integral o de barra", "q": "70 g", "s": ""}, {"t": "p", "n": "Pechuga de pavo en lonchas", "q": "90 g", "s": ""}, {"t": "m", "n": "Mozzarella light", "q": "50 g", "s": ""}]}]}, {"name": "Cena", "hour": "", "note": "Elegir 1 hidrato, 1 proteína y 1 grasa.", "p": "48", "c": "60", "f": "26", "pick": "1", "plain": "", "options": [{"title": "Hidratos", "how": "≈48 g", "p": "", "c": "", "f": "", "w": "en crudo (pan y tortillas, tal cual)", "items": [{"t": "c", "n": "Arroz", "q": "60 g", "s": ""}, {"t": "c", "n": "Arroz en vasito Sabroz", "q": "170 g (≈1½ vasitos)", "s": "peso ya cocido, vasito de 125 g"}, {"t": "c", "n": "Pasta", "q": "70 g", "s": ""}, {"t": "c", "n": "Patata o boniato", "q": "280 g", "s": ""}, {"t": "c", "n": "Cuscús", "q": "65 g", "s": ""}, {"t": "c", "n": "Quinoa", "q": "75 g", "s": ""}, {"t": "c", "n": "Pan integral o de barra", "q": "100 g", "s": ""}, {"t": "c", "n": "Tortillas de trigo", "q": "90 g", "s": "≈40 g cada una"}]}, {"title": "Proteína", "how": "≈36 g", "p": "", "c": "", "f": "", "w": "en crudo (el atún, escurrido)", "items": [{"t": "p", "n": "Pechuga de pollo o pavo", "q": "155 g", "s": ""}, {"t": "p", "n": "Ternera magra", "q": "170 g", "s": ""}, {"t": "p", "n": "Lomo de cerdo", "q": "170 g", "s": ""}, {"t": "p", "n": "Merluza u otro pescado blanco", "q": "225 g", "s": ""}, {"t": "p", "n": "Gambas o langostinos", "q": "180 g", "s": ""}, {"t": "p", "n": "Atún en conserva al natural", "q": "150 g", "s": ""}, {"t": "p", "n": "Huevos con claras", "q": "2 u. + 210 g", "s": "ya trae grasa: usar media ración de grasa"}, {"t": "p", "n": "Salmón, sardinas o caballa", "q": "180 g", "s": "ya trae grasa: no sumar grasa"}]}, {"title": "Grasas", "how": "≈20 g", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "f", "n": "Aceite de oliva", "q": "20 g", "s": ""}, {"t": "f", "n": "Aguacate", "q": "135 g", "s": ""}, {"t": "f", "n": "Frutos secos o crema de cacahuete", "q": "35 g", "s": ""}, {"t": "f", "n": "Queso raclette + aceite", "q": "40 g + 10 g", "s": "1 vez por semana"}]}, {"title": "Verduras", "how": "La cantidad que quiera, cruda o cocida.", "p": "", "c": "", "f": "", "w": "", "items": [{"t": "v", "n": "Calabacín", "q": "", "s": ""}, {"t": "v", "n": "Pimiento", "q": "", "s": ""}, {"t": "v", "n": "Tomate", "q": "", "s": ""}, {"t": "v", "n": "Cebolla", "q": "", "s": ""}, {"t": "v", "n": "Espinacas", "q": "", "s": ""}, {"t": "v", "n": "Ensalada verde", "q": "", "s": ""}]}]}]}], "swim": "1", "short": "1", "tabla": "1", "v5": "1", "v7": "1", "v8": "1", "v9": "1", "v10": "1", "v11": "1", "v12": "1", "v13": "1", "v14": "1", "v15": "1", "v16": "1", "v17": "1", "v18": "1", "v19": "1", "v20": "1", "tips": [], "v21": "1", "patient": ""}</script>
+<script>
+"use strict";
+const PLAN = JSON.parse(document.getElementById("plan").textContent);
+const DAYS = PLAN.days;                       // 0 Descanso 1 Fuerza 2 Running 3 Tirada larga
+const TYPES = [
+ {id:"descanso", idx:0, label:"Descanso",     color:"var(--descanso)"},
+ {id:"fuerza",   idx:1, label:"Força",        color:"var(--fuerza)"},
+ {id:"running",  idx:2, label:"Rodagem",      color:"var(--running)"},
+ {id:"larga",    idx:3, label:"Tirada longa", color:"var(--larga)"}
+];
+const SESSIONS = [
+ {id:"facil",  label:"Corrida fácil"},
+ {id:"series", label:"Séries / ritmo"},
+ {id:"longa",  label:"Tirada longa"},
+ {id:"nado",   label:"Natação"},
+ {id:"forca",  label:"Força"}
+];
+const RACES = [
+ {name:"Maratona de Barcelona", date:"2027-03-14"},
+ {name:"Meia de Getafe",        date:""},
+ {name:"IRONMAN 70.3 Valência", date:""}
+];
+const MACRO_COLOR = {p:"var(--p)",c:"var(--c)",f:"var(--f)",v:"var(--v)",m:"var(--m)"};
+const DOW = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const MON = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+/* ---------- regra de integração treino -> dia alimentar ---------- */
+function typeFor(sess){
+  const s = sess || [];
+  if(!s.length) return "descanso";
+  const run = s.includes("facil")||s.includes("series")||s.includes("longa");
+  if(s.includes("longa")||s.includes("series")||(run&&s.includes("nado"))) return "larga";
+  if(run) return "running";
+  return "fuerza";
+}
+const WHY = {
+  descanso:"Sem treino → coluna Descanso do plano.",
+  fuerza:"Só força e/ou natação → coluna Força (“também natação”).",
+  running:"Rodagem suave → coluna Running.",
+  larga:"Tirada longa, séries, ou nadar + correr no mesmo dia → coluna Tirada larga."
+};
+
+/* ---------- estado ---------- */
+const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+const parse = s => {const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d);};
+const TODAY = iso(new Date());
+let cur = TODAY, tab = "hoje";
+let store = {days:{}, weights:{}, shop:{}, weeks:{}};
+function put(coll, id, data){ memSet(coll, store[coll]); }
+function del(coll, id){ memSet(coll, store[coll]); }
+function boot(){
+  ["days","weights","shop","weeks"].forEach(k=> store[k] = mem(k)||{});
+  render();
+  if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+}
+
+
+function mem(key){ try{ return JSON.parse(localStorage.getItem("ta-"+key)||"null"); }catch(e){ return null; } }
+function memSet(key,v){ try{ localStorage.setItem("ta-"+key, JSON.stringify(v)); }catch(e){} }
+
+let toastT;
+function toast(msg){
+  const el = document.getElementById("status");
+  el.textContent = msg; el.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove("on"), 1800);
+}
+function day(d){ return store.days[d] || {}; }
+const monday = ds => { const d = parse(ds); const o = (d.getDay()+6)%7; d.setDate(d.getDate()-o); return iso(d); };
+function weekItems(ds){ const w = store.weeks[monday(ds)]; return (w && w.items) || []; }
+function weekDates(ds){ const m = parse(monday(ds)); return [0,1,2,3,4,5,6].map(i=>{const d=new Date(m); d.setDate(m.getDate()+i); return iso(d);}); }
+function itemDay(ds, id){ return weekDates(ds).find(x => ((day(x).items)||[]).indexOf(id) > -1) || null; }
+function kindOf(ds, id){ const it = weekItems(ds).find(i=>i.id===id); return it? it.kind : null; }
+function effSess(ds){ const r = day(ds); return ((r.items)||[]).map(id=>kindOf(ds,id)).filter(Boolean).concat(r.extra||[]); }
+function toggleItem(ds, id){
+  const where = itemDay(ds, id);
+  if(where === ds){ saveDay(ds, {items:(day(ds).items||[]).filter(x=>x!==id)}); return; }
+  if(where){ saveDay(where, {items:(day(where).items||[]).filter(x=>x!==id)}); }
+  saveDay(ds, {items:(day(ds).items||[]).concat([id])});
+}
+function saveWeek(mon, items){
+  const next = Object.assign({}, store.weeks); next[mon] = {items};
+  store.weeks = next; render(); put("weeks", mon, {items});
+}
+function saveDay(d, patch){
+  const next = Object.assign({}, day(d), patch);
+  store.days = Object.assign({}, store.days); store.days[d] = next; render();
+  put("days", d, next);
+}
+function saveWeight(d, kg){
+  store.weights = Object.assign({}, store.weights);
+  if(kg===null){ delete store.weights[d]; } else { store.weights[d] = {kg}; }
+  render();
+  if(kg===null) del("weights", d); else put("weights", d, {kg});
+}
+function saveShop(k, on){
+  store.shop[k] = {on};
+  put("shop", k, {on});
+}
+
+/* ---------- helpers ---------- */
+const el = (tag, attrs, kids) => {
+  const n = document.createElement(tag);
+  for(const k in (attrs||{})){
+    const v = attrs[k];
+    if(v===false||v===null||v===undefined) continue;
+    if(k==="text") n.textContent = v;
+    else if(k==="class") n.className = v;
+    else if(k.slice(0,2)==="on") n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  (kids||[]).forEach(c=> c && n.appendChild(c));
+  return n;
+};
+const typeOf = id => TYPES.find(t=>t.id===id) || TYPES[0];
+function dayType(d){ const r = day(d); return r.type || typeFor(effSess(d)); }
+function kcal(di){ const x = DAYS[di]; return Math.round(x.p*4 + x.c*4 + x.f*9); }
+function mealKcal(m){ return Math.round(m.p*4 + m.c*4 + m.f*9); }
+function optKcal(o){ return Math.round((+o.p||0)*4 + (+o.c||0)*4 + (+o.f||0)*9); }
+const cap = t => t.charAt(0).toUpperCase()+t.slice(1);
+function fmtDate(d){ const x = parse(d); return cap(DOW[x.getDay()])+", "+x.getDate()+" "+MON[x.getMonth()]; }
+
+/* ---------- countdown ---------- */
+function renderCd(){
+  const box = document.getElementById("cd"); box.textContent = "";
+  RACES.filter(r=>r.date).forEach(r=>{
+    const n = Math.ceil((parse(r.date) - parse(TODAY))/86400000);
+    if(n < 0) return;
+    const s = el("span"); 
+    s.appendChild(el("b",{text:n+" dias"}));
+    s.appendChild(document.createTextNode(" · "+r.name.replace("Maratona de ","")));
+    box.appendChild(s);
+  });
+}
+
+/* ---------- vista: hoje ---------- */
+function viewDay(){
+  const out = document.createDocumentFragment();
+  const rec = day(cur), t = typeOf(dayType(cur)), D = DAYS[t.idx];
+
+  const d0 = parse(cur);
+  const nav = el("div",{class:"dnav"},[
+    el("button",{text:"‹","aria-label":"dia anterior",onclick:()=>{d0.setDate(d0.getDate()-1);cur=iso(d0);render();}}),
+    el("div",{class:"lbl"},[el("b",{text:fmtDate(cur)}), el("span",{text: cur===TODAY? "hoje" : ""})]),
+    cur!==TODAY? el("button",{class:"today-btn",text:"hoje",onclick:()=>{cur=TODAY;render();}}) : null,
+    el("button",{text:"›","aria-label":"dia seguinte",onclick:()=>{d0.setDate(d0.getDate()+1);cur=iso(d0);render();}})
+  ]);
+  out.appendChild(nav);
+
+  const head = el("div",{class:"dhead",style:"background:"+t.color},[
+    el("div",{class:"t",text:t.label}),
+    el("div",{class:"k",text:kcal(t.idx)+" kcal · "+D.c+" HC · "+D.p+" P · "+D.f+" G"}),
+    el("div",{class:"why",text:WHY[t.id]})
+  ]);
+  out.appendChild(head);
+
+  /* treino */
+  const extra = rec.extra || [];
+  const chips = el("div",{class:"chips"});
+  SESSIONS.forEach(s=>{
+    chips.appendChild(el("button",{class:"chip",text:s.label,"aria-pressed":extra.includes(s.id)?"true":"false",
+      onclick:()=>{
+        const n = extra.includes(s.id)? extra.filter(x=>x!==s.id) : extra.concat([s.id]);
+        saveDay(cur,{extra:n, type:null});
+      }}));
+  });
+  /* sessões que o David deixou para esta semana */
+  const items = weekItems(cur);
+  if(items.length){
+    const pool = el("div",{class:"chips"});
+    items.forEach(it=>{
+      const where = itemDay(cur, it.id);
+      const mine = where === cur;
+      const tag = (!where || mine)? "" : " · "+DOW[parse(where).getDay()].slice(0,3);
+      pool.appendChild(el("button",{class:"chip"+(where&&!mine?" used":""),text:(mine?"✓ ":"")+it.label+tag,
+        "aria-pressed": mine?"true":"false", onclick:()=>toggleItem(cur, it.id)}));
+    });
+    const doneN = items.filter(it=>itemDay(cur,it.id)).length;
+    const left = weekDates(cur).filter(d=> d >= cur).length;
+    out.appendChild(el("div",{class:"card"},[
+      el("label",{class:"fl",text:"Sessões desta semana (David)"}), pool,
+      el("p",{class:"how",text:"Toca na que vais fazer hoje. "+doneN+" de "+items.length+" colocadas"+
+        (items.length-doneN? " · faltam "+(items.length-doneN)+(items.length-doneN===1?" sessão":" sessões")+" para "+left+(left===1?" dia":" dias")+", hoje incluído" : " · semana completa")})
+    ]));
+  }
+  const tsel = el("div",{class:"tsel"});
+  TYPES.forEach(x=>{
+    tsel.appendChild(el("button",{class:"chip",text:x.label,style:"--k:"+x.color,
+      "aria-pressed": (rec.type===x.id)?"true":"false",
+      onclick:()=> saveDay(cur,{type: rec.type===x.id? null : x.id})}));
+  });
+  const note = el("textarea",{placeholder:"Sessão do David, sensações, local…"});
+  note.value = rec.note || "";
+  note.addEventListener("change",()=>saveDay(cur,{note:note.value}));
+
+  out.appendChild(el("div",{class:"card"},[
+    el("label",{class:"fl",text: weekItems(cur).length? "Outro treino, fora do plano do David" : "Treino do dia"}), chips,
+    el("label",{class:"fl",text:"Dia alimentar (deixa em branco para seguir a regra)"}), tsel,
+    el("label",{class:"fl",text:"Notas"}), note
+  ]));
+
+  /* refeições */
+  D.meals.forEach((m, mi)=> out.appendChild(renderMeal(m, mi, t, rec)));
+  return out;
+}
+
+function renderMeal(m, mi, t, rec){
+  const key = t.id+"|"+m.name;
+  const st = (rec.meals||{})[key] || {};
+  const box = el("section",{class:"meal"+(st.off?" off":"")});
+  box.appendChild(el("div",{class:"mh"},[
+    el("h3",{text:m.name}),
+    el("div",{class:"kc",text:mealKcal(m)+" kcal · "+m.c+" HC · "+m.p+" P · "+m.f+" G"})
+  ]));
+  if(m.note) box.appendChild(el("p",{class:"how",text:m.note}));
+
+  const isPick = m.pick === "1";
+  const opts = m.options.filter(o=>o.title!=="Verduras");
+  const veg  = m.options.find(o=>o.title==="Verduras");
+  const list = el("div",{class: isPick? "pick":"opts"});
+
+  opts.forEach((o, oi)=>{
+    const selected = isPick ? ((st.picks||[]).indexOf(oi) > -1) : (st.opt === oi);
+    const card = el("div",{class:"opt"+(selected?" sel":""),style:"--k:"+t.color});
+    card.appendChild(el("div",{class:"oh"},[
+      el("b",{text:o.title}),
+      o.p!==""? el("div",{class:"kc",text:optKcal(o)+" kcal"}) : (o.how? el("div",{class:"kc",text:o.how}) : null),
+      el("button",{class:"tick",text:"✓","aria-label":"escolher",onclick:()=>{
+        const meals = Object.assign({}, rec.meals||{});
+        const s = Object.assign({}, meals[key]||{});
+        if(isPick){ const a = (s.picks||[]).slice(); const i = a.indexOf(oi);
+          if(i>-1) a.splice(i,1); else a.push(oi); s.picks = a; }
+        else { s.opt = (s.opt===oi)? null : oi; }
+        meals[key] = s; saveDay(cur,{meals});
+      }})
+    ]));
+    if(o.how && o.p==="" ) {} else if(o.how) card.appendChild(el("p",{class:"how",text:o.how}));
+    const ul = el("ul",{class:"items"});
+    o.items.forEach(it=>{
+      if(!it.q) return;
+      ul.appendChild(el("li",{},[
+        el("i",{class:"dot",style:"background:"+(MACRO_COLOR[it.t]||"var(--m)")}),
+        el("span",{text:it.n}),
+        el("span",{class:"q",text:it.q}),
+        it.s? el("small",{text:it.s}) : null
+      ]));
+    });
+    card.appendChild(ul);
+    list.appendChild(card);
+  });
+  box.appendChild(list);
+
+  if(veg){
+    const names = veg.items.map(i=>i.n).join(", ");
+    box.appendChild(el("div",{class:"vegline"},[
+      el("b",{text:"Verduras: "}), document.createTextNode("a quantidade que quiser, crua ou cozinhada. "+names)
+    ]));
+  }
+  box.appendChild(el("button",{class:"offbtn",text: st.off? "✓ fora do plano":"marcar fora do plano",
+    "aria-pressed": st.off?"true":"false",
+    onclick:()=>{
+      const meals = Object.assign({}, rec.meals||{});
+      const s = Object.assign({}, meals[key]||{}); s.off = !s.off;
+      meals[key] = s; saveDay(cur,{meals});
+    }}));
+  return box;
+}
+
+/* ---------- vista: semana ---------- */
+function viewWeek(){
+  const out = document.createDocumentFragment();
+  const base = parse(cur); const off = (base.getDay()+6)%7;
+  const mon = new Date(base); mon.setDate(base.getDate()-off);
+  const head = el("div",{class:"dnav"},[
+    el("button",{text:"‹",onclick:()=>{const d=new Date(mon);d.setDate(d.getDate()-7);cur=iso(d);render();}}),
+    el("div",{class:"lbl"},[el("b",{text:"Semana de "+mon.getDate()+" "+MON[mon.getMonth()]})]),
+    el("button",{text:"›",onclick:()=>{const d=new Date(mon);d.setDate(d.getDate()+7);cur=iso(d);render();}})
+  ]);
+  out.appendChild(head);
+
+  const wk = el("div",{class:"wk"}); let tot = 0;
+  for(let i=0;i<7;i++){
+    const d = new Date(mon); d.setDate(mon.getDate()+i); const ds = iso(d);
+    const rec = day(ds), t = typeOf(dayType(ds)); tot += kcal(t.idx);
+    const labels = effSess(ds).map(id=>(SESSIONS.find(s=>s.id===id)||{}).label).filter(Boolean);
+    wk.appendChild(el("div",{class:"wd"+(ds===TODAY?" today":""),style:"--k:"+t.color,
+      onclick:()=>{cur=ds;tab="hoje";render();}},[
+      el("div",{class:"top"},[
+        el("b",{text:cap(DOW[d.getDay()])}),
+        el("span",{class:"d",text:d.getDate()+" "+MON[d.getMonth()]}),
+        el("span",{class:"k",text:t.label+" · "+kcal(t.idx)+" kcal"})
+      ]),
+      el("div",{class:"sm muted",text: (((rec.items)||[]).map(id=>(weekItems(ds).find(i=>i.id===id)||{}).label).filter(Boolean)
+        .concat((rec.extra||[]).map(id=>(SESSIONS.find(s=>s.id===id)||{}).label).filter(Boolean)).join(" + ")) || "sem treino"}),
+      rec.note? el("div",{class:"sm muted",text:rec.note}) : null
+    ]));
+  }
+  out.appendChild(wk);
+  const pend = weekItems(iso(mon)).filter(it=>!itemDay(iso(mon), it.id));
+  if(pend.length) out.appendChild(el("div",{class:"card"},[
+    el("label",{class:"fl",text:"Por colocar esta semana"}),
+    el("p",{text: pend.map(p=>p.label).join(" · ")})
+  ]));
+  out.appendChild(el("p",{class:"sm muted",text:"Total da semana: "+tot.toLocaleString("pt-PT")+" kcal · média "+Math.round(tot/7).toLocaleString("pt-PT")+" kcal/dia. Toca num dia para o abrir."}));
+  return out;
+}
+
+/* ---------- vista: plano completo ---------- */
+function viewPlan(){
+  const out = document.createDocumentFragment();
+  out.appendChild(el("p",{class:"sm muted",text:"O plano da Antonia, tal como o entregou. Procura a coluna do dia e escolhe uma opção por refeição."}));
+  const tb = el("table",{class:"tb"});
+  const thead = el("thead"); const tr = el("tr");
+  tr.appendChild(el("th",{text:"Alimento",style:"background:var(--ink)"}));
+  TYPES.forEach(t=>{
+    const th = el("th",{style:"background:"+t.color});
+    th.appendChild(el("div",{text:t.label}));
+    th.appendChild(el("small",{text:kcal(t.idx)+" kcal · "+DAYS[t.idx].c+" HC · "+DAYS[t.idx].p+" P · "+DAYS[t.idx].f+" G"}));
+    tr.appendChild(th);
+  });
+  thead.appendChild(tr); tb.appendChild(thead);
+
+  // união de refeições na ordem do dia mais completo
+  const order = []; DAYS.forEach(d=>d.meals.forEach(m=>{ if(order.indexOf(m.name)<0) order.push(m.name); }));
+  order.forEach(mname=>{
+    const tb2 = el("tbody");
+    const mrow = el("tr",{class:"mr"});
+    const mth = el("th",{}); mth.appendChild(document.createTextNode(mname));
+    const anyNote = DAYS.map(d=>(d.meals.find(m=>m.name===mname)||{}).note).find(Boolean);
+    if(anyNote) mth.appendChild(el("small",{text:anyNote}));
+    mrow.appendChild(mth);
+    DAYS.forEach(d=>{ const m = d.meals.find(x=>x.name===mname);
+      mrow.appendChild(el("td",{text: m? mealKcal(m)+" kcal" : "—", class: m?"":"no"})); });
+    tb2.appendChild(mrow);
+
+    // opções desta refeição, por título
+    const titles = []; DAYS.forEach(d=>{ const m=d.meals.find(x=>x.name===mname); if(m) m.options.forEach(o=>{ if(titles.indexOf(o.title)<0) titles.push(o.title); }); });
+    titles.forEach(title=>{
+      if(title==="Verduras"){
+        const names = []; DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); if(!m) return; const o=m.options.find(o=>o.title==="Verduras"); if(o) o.items.forEach(i=>{ if(names.indexOf(i.n)<0) names.push(i.n); });});
+        const r = el("tr",{class:"vg"}); const td = el("td",{colspan:"5"});
+        td.appendChild(el("b",{text:"Verduras: "})); td.appendChild(document.createTextNode("à vontade, cruas ou cozinhadas. "+names.join(", ")));
+        r.appendChild(td); tb2.appendChild(r); return;
+      }
+      const orow = el("tr",{class:"or"}); orow.appendChild(el("th",{text:title}));
+      DAYS.forEach(d=>{ const m=d.meals.find(x=>x.name===mname); const o=m&&m.options.find(o=>o.title===title);
+        orow.appendChild(el("td",{text: o? (o.how || "") : ""})); });
+      tb2.appendChild(orow);
+
+      const inames = []; DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); if(!m) return; const o=m.options.find(o=>o.title===title); if(o) o.items.forEach(i=>{ if(inames.indexOf(i.n)<0) inames.push(i.n); });});
+      inames.forEach(nm=>{
+        const r = el("tr",{class:"ir"}); const th = el("th",{}); th.appendChild(document.createTextNode(nm));
+        let sub=""; DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); if(!m) return; const o=m.options.find(o=>o.title===title); if(!o) return; const it=o.items.find(i=>i.n===nm); if(it&&it.s) sub=it.s;});
+        if(sub) th.appendChild(el("small",{text:sub}));
+        r.appendChild(th);
+        DAYS.forEach(d=>{const m=d.meals.find(x=>x.name===mname); const o=m&&m.options.find(o=>o.title===title); const it=o&&o.items.find(i=>i.n===nm);
+          r.appendChild(it&&it.q? el("td",{class:"q",text:it.q}) : el("td",{class:"no",text:"—"}));});
+        tb2.appendChild(r);
+      });
+    });
+    tb.appendChild(tb2);
+  });
+  out.appendChild(el("div",{class:"tbx"},[tb]));
+  return out;
+}
+
+/* ---------- vista: peso ---------- */
+function viewWeight(){
+  const out = document.createDocumentFragment();
+  const keys = Object.keys(store.weights).sort();
+  const inp = el("input",{type:"number",step:"0.1",inputmode:"decimal",placeholder:"kg"});
+  const dte = el("input",{type:"date",value:TODAY});
+  out.appendChild(el("div",{class:"card"},[
+    el("label",{class:"fl",text:"Registo de peso"}),
+    el("div",{class:"wrow"},[
+      el("div",{},[dte]), el("div",{},[inp]),
+      el("button",{class:"btn",text:"Guardar",onclick:()=>{
+        const v = parseFloat(inp.value); if(!(v>0)) return;
+        saveWeight(dte.value||TODAY, Math.round(v*10)/10); inp.value="";
+      }})
+    ]),
+    el("p",{class:"how",text:"Pesa-te sempre nas mesmas condições. O que conta é a média de 7 dias, não o número de um dia."})
+  ]));
+
+  if(keys.length){
+    const vals = keys.map(k=>({d:k, kg:store.weights[k].kg}));
+    const avg = vals.map((v,i)=>{
+      const win = vals.slice(Math.max(0,i-6), i+1);
+      return {d:v.d, kg: win.reduce((a,b)=>a+b.kg,0)/win.length};
+    });
+    const first = avg[0].kg, last = avg[avg.length-1].kg;
+    const delta = last - first;
+    out.appendChild(el("div",{class:"card"},[
+      el("label",{class:"fl",text:"Tendência (média 7 dias)"}),
+      el("p",{text: last.toFixed(1)+" kg · "+(delta>=0?"+":"")+delta.toFixed(1)+" kg desde "+fmtDate(keys[0])}),
+      spark(vals, avg)
+    ]));
+    const ul = el("ul",{class:"wlist"});
+    keys.slice().reverse().forEach(k=>{
+      ul.appendChild(el("li",{},[
+        el("span",{text:fmtDate(k)}), el("b",{text:store.weights[k].kg.toFixed(1)+" kg"}),
+        el("button",{text:"✕","aria-label":"apagar",onclick:()=>saveWeight(k,null)})
+      ]));
+    });
+    out.appendChild(el("div",{class:"card"},[el("label",{class:"fl",text:"Histórico"}), ul]));
+  }
+  return out;
+}
+function spark(vals, avg){
+  const W=600,H=120,P=14;
+  const all = vals.map(v=>v.kg).concat(avg.map(v=>v.kg));
+  const lo = Math.min.apply(null, all)-.4, hi = Math.max.apply(null, all)+.4;
+  const n = vals.length;
+  const x = i => n<2? W/2 : P + i*(W-2*P)/(n-1);
+  const y = v => H-P - (v-lo)/(hi-lo||1)*(H-2*P);
+  const path = arr => arr.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v.kg).toFixed(1)).join(" ");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("class","spark");
+  const mk = (tag,at)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag); for(const k in at) e.setAttribute(k,at[k]); return e;};
+  svg.appendChild(mk("path",{d:path(vals),class:"raw"}));
+  svg.appendChild(mk("path",{d:path(avg),class:"avg"}));
+  svg.appendChild(mk("circle",{cx:x(n-1),cy:y(avg[n-1].kg),r:4}));
+  return svg;
+}
+
+/* ---------- vista: compra ---------- */
+function viewShop(){
+  const out = document.createDocumentFragment();
+  const cats = {"Proteína":[], "Hidratos":[], "Verduras":[], "Gorduras":[], "Lácteos e outros":[]};
+  const CAT = {p:"Proteína", c:"Hidratos", v:"Verduras", f:"Gorduras", m:"Lácteos e outros"};
+  DAYS.forEach(d=>d.meals.forEach(m=>m.options.forEach(o=>o.items.forEach(it=>{
+    const c = CAT[it.t]||"Lácteos e outros";
+    if(cats[c].indexOf(it.n)<0) cats[c].push(it.n);
+  }))));
+  const grid = el("div",{class:"shop"});
+  let total=0, done=0;
+  Object.keys(cats).forEach(c=>{
+    if(!cats[c].length) return;
+    const ul = el("ul");
+    cats[c].sort().forEach(nm=>{
+      const k = nm.replace(/[^a-zA-Z0-9]/g,"_").slice(0,80);
+      const on = (store.shop[k]||{}).on === true; total++; if(on) done++;
+      const id = "s_"+k;
+      const cb = el("input",{type:"checkbox",id:id});
+      cb.checked = on;
+      cb.addEventListener("change",()=>{ saveShop(k, cb.checked); const o=document.getElementById("shopn"); if(o) o.textContent = (cb.checked? ++done: --done)+" de "+total; });
+      ul.appendChild(el("li",{},[cb, el("label",{for:id,text:nm})]));
+    });
+    grid.appendChild(el("div",{class:"card"},[el("h3",{text:c}), ul]));
+  });
+  out.appendChild(el("p",{class:"sm muted"},[el("span",{id:"shopn",text:done+" de "+total}), document.createTextNode(" · todos os alimentos que o plano usa.")]));
+  out.appendChild(grid);
+  return out;
+}
+
+/* ---------- regras ---------- */
+function viewRules(){
+  const out = document.createDocumentFragment();
+  const mon = monday(cur);
+  const items = weekItems(cur).slice();
+  const wkcard = el("div",{class:"card"},[
+    el("h3",{text:"Sessões da semana do David"}),
+    el("p",{class:"sm muted",text:"A semana de "+fmtDate(mon)+". Lista o que ele mandou; depois, no dia, escolhes qual fazes. Não precisas de cumprir a ordem dele."})
+  ]);
+  const ul = el("div",{style:"margin-top:10px"});
+  items.forEach(it=>{
+    const where = itemDay(cur, it.id);
+    ul.appendChild(el("div",{class:"wd",style:"--k:"+typeOf(typeFor([it.kind])).color},[
+      el("div",{class:"top"},[
+        el("b",{style:"font-family:var(--body);font-weight:700;font-size:1rem",text:it.label}),
+        el("span",{class:"d",text:(SESSIONS.find(x=>x.id===it.kind)||{}).label||""}),
+        el("span",{class:"k",text: where? cap(DOW[parse(where).getDay()]) : "por colocar"})
+      ]),
+      el("button",{class:"offbtn",text:"remover",onclick:()=>{
+        if(where) saveDay(where,{items:(day(where).items||[]).filter(x=>x!==it.id)});
+        saveWeek(mon, items.filter(x=>x.id!==it.id));
+      }})
+    ]));
+  });
+  wkcard.appendChild(ul);
+  const nm = el("input",{type:"text",placeholder:"ex.: 3 WU + 6x1000 a 4'05 + CD"});
+  const sel = document.createElement("select");
+  SESSIONS.forEach(x=>{ const o=document.createElement("option"); o.value=x.id; o.textContent=x.label; sel.appendChild(o); });
+  sel.style.cssText = "font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 13px;color:var(--ink)";
+  wkcard.appendChild(el("label",{class:"fl",text:"Juntar uma sessão"}));
+  wkcard.appendChild(el("div",{style:"display:grid;gap:8px"},[nm,
+    el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},[sel,
+      el("button",{class:"btn",text:"Juntar",onclick:()=>{
+        const label = nm.value.trim(); if(!label) return;
+        saveWeek(mon, items.concat([{id:"i"+Date.now().toString(36), label, kind:sel.value}]));
+        nm.value="";
+      }})])]));
+  const prev = weekItems(iso(new Date(parse(mon).getTime()-7*86400000)));
+  if(!items.length && prev.length) wkcard.appendChild(el("button",{class:"offbtn",text:"copiar as "+prev.length+" sessões da semana passada",
+    onclick:()=> saveWeek(mon, prev.map(p=>({id:"i"+Math.random().toString(36).slice(2,9), label:p.label, kind:p.kind})))}));
+  out.appendChild(wkcard);
+  out.appendChild(el("div",{class:"card"},[
+    el("h3",{text:"Como o treino decide o dia alimentar"}),
+    el("p",{class:"sm muted",text:"Marcas o treino do dia; a app escolhe a coluna do plano. Podes sempre forçar outra coluna à mão."})
+  ].concat(TYPES.map(t=> el("div",{class:"wd",style:"--k:"+t.color},[
+      el("div",{class:"top"},[el("b",{text:t.label}), el("span",{class:"k",text:kcal(t.idx)+" kcal"})]),
+      el("div",{class:"sm muted",text:WHY[t.id]})
+  ])))));
+  out.appendChild(el("div",{class:"card"},[
+    el("h3",{text:"Regras fixas do plano"}),
+    el("ul",{class:"sm"},[
+      el("li",{text:"Pré-treino: 1 h antes, só hidratos. Se treinares logo a seguir a uma refeição, tomas no fim do treino."}),
+      el("li",{text:"Pequeno-almoço de tirada longa: até 3 h antes de correr e com pouca gordura."}),
+      el("li",{text:"Meio da manhã em dia de tirada longa = recuperação: até 1 h depois de voltar. Se já for hora de almoço, almoça diretamente."}),
+      el("li",{text:"Almoço e jantar: escolhe 1 hidrato + 1 proteína + 1 gordura. Verduras à vontade."}),
+      el("li",{text:"Peixe gordo e salmão já trazem gordura: não somar gordura. Ovos com claras ao jantar: meia dose de gordura."}),
+      el("li",{text:"Queijo raclette: 1 vez por semana."})
+    ])
+  ]));
+  out.appendChild(el("div",{class:"card"},[
+    el("h3",{text:"Provas"}),
+    el("ul",{class:"sm"},[
+      el("li",{text:"Maratona de Barcelona — domingo, 14 de março de 2027."}),
+      el("li",{text:"Meia de Getafe (janeiro) e IRONMAN 70.3 Valência: datas por confirmar."})
+    ])
+  ]));
+  return out;
+}
+
+/* ---------- render ---------- */
+const TABS = [
+ {id:"hoje",  label:"Dia",    fn:viewDay},
+ {id:"semana",label:"Semana", fn:viewWeek},
+ {id:"plano", label:"Plano",  fn:viewPlan},
+ {id:"peso",  label:"Peso",   fn:viewWeight},
+ {id:"compra",label:"Compra", fn:viewShop},
+ {id:"ajustes",label:"Ajustes", fn:viewRules}
+];
+function render(){
+  const nav = document.getElementById("nav"); nav.textContent="";
+  TABS.forEach(t=> nav.appendChild(el("button",{text:t.label,role:"tab","aria-selected": tab===t.id?"true":"false",
+    onclick:()=>{tab=t.id;render();window.scrollTo(0,0);}})));
+  const main = document.getElementById("main"); main.textContent="";
+  main.appendChild((TABS.find(t=>t.id===tab)||TABS[0]).fn());
+  renderCd();
+}
+
+/* ---------- arranque ---------- */
+boot();
+</script></body></html>
