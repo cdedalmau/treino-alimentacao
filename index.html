@@ -204,7 +204,8 @@ const SESSIONS = [
  {id:"series", label:"Séries / ritmo"},
  {id:"longa",  label:"Tirada longa"},
  {id:"nado",   label:"Natação"},
- {id:"forca",  label:"Força"}
+ {id:"forca",  label:"Força"},
+ {id:"descanso", label:"Descanso"}
 ];
 const RACES = [
  {name:"Maratona de Barcelona", date:"2027-03-14"},
@@ -217,7 +218,7 @@ const MON = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","
 
 /* ---------- regra de integração treino -> dia alimentar ---------- */
 function typeFor(sess){
-  const s = sess || [];
+  const s = (sess || []).filter(x=> x !== "descanso");
   if(!s.length) return "descanso";
   const run = s.includes("facil")||s.includes("series")||s.includes("longa");
   if(s.includes("longa")||s.includes("series")||(run&&s.includes("nado"))) return "larga";
@@ -436,11 +437,11 @@ function viewDay(){
       o.textContent = it.label + " ("+((SESSIONS.find(x=>x.id===it.kind)||{}).label||"")+")"; g.appendChild(o); });
     sel.appendChild(g);
   }
-  const g2 = document.createElement("optgroup"); g2.label = "Fora do plano";
+  const g2 = document.createElement("optgroup"); g2.label = "Outro / descanso";
   SESSIONS.forEach(x=>{ const o=document.createElement("option"); o.value="k:"+x.id; o.textContent=x.label; g2.appendChild(o); });
   sel.appendChild(g2);
 
-  card.appendChild(el("label",{class:"fl",text:"Juntar o que fizeste"}));
+  card.appendChild(el("label",{class:"fl",text:"Juntar o que fizeste (ou marcar descanso)"}));
   card.appendChild(el("div",{class:"row2"},[sel,
     el("button",{class:"btn",text:"Juntar",onclick:()=>{
       const v = sel.value; if(!v){ toast("Escolhe um treino na lista"); return; }
