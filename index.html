@@ -215,10 +215,19 @@ const SESSIONS = [
  {id:"descanso", label:"Descanso"}
 ];
 const RACES = [
+ {name:"Meia de Getafe",        date:"2027-01-31"},
  {name:"Maratona de Barcelona", date:"2027-03-14"},
- {name:"Meia de Getafe",        date:""},
- {name:"IRONMAN 70.3 Valência", date:""}
+ {name:"IRONMAN 70.3 Valência", date:"2027-04-18"}
 ];
+/* objetivos mensais do plano de 23 semanas (Caminho para o 70.3) */
+const META = {
+ "2026-11":{run:155, swim:7.5,  bike:50},
+ "2026-12":{run:300, swim:11.3, bike:158},
+ "2027-01":{run:301, swim:11.8, bike:145},
+ "2027-02":{run:318, swim:13.3, bike:151},
+ "2027-03":{run:213, swim:11.8, bike:131},
+ "2027-04":{run:136, swim:9.5,  bike:156}
+};
 const MACRO_COLOR = {p:"var(--p)",c:"var(--c)",f:"var(--f)",v:"var(--v)",m:"var(--m)"};
 const DOW = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const MON = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -749,12 +758,13 @@ const FIXED = [
  ["🧀","Queijo raclette: 1 vez por semana."]
 ];
 function monthTotals(ym){
-  const t = {km:0, runs:0, m:0, swims:0, forca:0};
+  const t = {km:0, runs:0, m:0, swims:0, forca:0, bike:0, rides:0};
   Object.keys(store.strava.days||{}).forEach(d=>{
     if(d.slice(0,7) !== ym) return;
     stravaDay(d).forEach(a=>{
       if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun"){ t.km += a.km||0; t.runs++; }
       else if(a.sport==="Swim"){ t.m += a.m||0; t.swims++; }
+      else if(a.sport==="Ride"||a.sport==="VirtualRide"||a.sport==="GravelRide"||a.sport==="MountainBikeRide"){ t.bike += a.km||0; t.rides++; }
       else t.forca++;
     });
   });
@@ -795,30 +805,40 @@ function viewHome(){
   }
   out.appendChild(wc);
 
-  /* ---- este mês ---- */
+  /* ---- este mês, contra o plano ---- */
   const ym = TODAY.slice(0,7);
-  const pm = (function(){ const d = parse(TODAY); d.setDate(0); return iso(d).slice(0,7); })();
-  const a = monthTotals(ym), b = monthTotals(pm);
+  const a = monthTotals(ym), meta = META[ym];
   const mc = el("div",{class:"card"});
-  mc.appendChild(el("label",{class:"fl",text: cap(MONTHS[parse(TODAY).getMonth()])+" — face a "+MONTHS[parse(pm+"-01").getMonth()]}));
-  mc.appendChild(bar("Corrida", a.km, b.km, "km", "var(--larga)", 1));
-  mc.appendChild(bar("Natação", a.m, b.m, "m", "var(--fuerza)"));
-  mc.appendChild(bar("Força", a.forca, b.forca, "sessões", "var(--descanso)"));
-  mc.appendChild(el("p",{class:"how",text: a.runs+" corridas e "+a.swims+" natações este mês. A barra cheia é o total do mês passado."}));
+  mc.appendChild(el("label",{class:"fl",text: cap(MONTHS[parse(TODAY).getMonth()])+" — objetivos do plano"}));
+  if(meta){
+    const diasMes = new Date(parse(TODAY).getFullYear(), parse(TODAY).getMonth()+1, 0).getDate();
+    const passado = parse(TODAY).getDate();
+    mc.appendChild(bar("Corrida", a.km, meta.run, "km", "var(--larga)", 1));
+    mc.appendChild(bar("Natação", a.m/1000, meta.swim, "km", "var(--fuerza)", 1));
+    mc.appendChild(bar("Bicicleta", a.bike, meta.bike, "km", "var(--honey)", 1));
+    mc.appendChild(el("p",{class:"how",text: "Vão "+passado+" de "+diasMes+" dias do mês ("+Math.round(passado/diasMes*100)+"%). "+a.runs+" corridas, "+a.swims+" natações, "+a.forca+" de força."}));
+    const atraso = [];
+    [["corrida", a.km, meta.run],["natação", a.m/1000, meta.swim],["bicicleta", a.bike, meta.bike]].forEach(([n,d,t])=>{
+      if(t>0 && d/t < passado/diasMes - 0.15) atraso.push(n);
+    });
+    if(atraso.length) mc.appendChild(el("p",{class:"how",style:"color:var(--larga);font-weight:600",
+      text:"Atrasado face ao ritmo do mês: "+atraso.join(", ")+"."}));
+  } else {
+    mc.appendChild(el("p",{class:"how",text:"Sem objetivo definido para este mês."}));
+  }
   out.appendChild(mc);
 
   /* ---- provas ---- */
-  RACES.filter(r=>r.date).forEach(r=>{
+  const RCOL = ["var(--descanso)","var(--larga)","var(--fuerza)"];
+  RACES.forEach((r,ri)=>{
     const n = Math.ceil((parse(r.date) - parse(TODAY))/86400000);
-    out.appendChild(el("div",{class:"race",style:"background:var(--larga)"},[
+    if(n < 0) return;
+    const d = parse(r.date);
+    out.appendChild(el("div",{class:"race",style:"background:"+RCOL[ri%3]},[
       el("div",{class:"n"},[document.createTextNode(String(n)), el("small",{text:"dias"})]),
       el("b",{text:r.name}),
-      el("span",{text:"domingo, 14 de março de 2027 · "+Math.floor(n/7)+" semanas"})
+      el("span",{text: cap(DOW[d.getDay()])+", "+d.getDate()+" de "+MONTHS[d.getMonth()]+" de "+d.getFullYear()+" · "+Math.floor(n/7)+" semanas"})
     ]));
-  });
-  RACES.filter(r=>!r.date).forEach(r=>{
-    out.appendChild(el("div",{class:"race",style:"background:var(--descanso)"},[
-      el("b",{text:r.name}), el("span",{text:"data por confirmar"})]));
   });
 
   const g = el("div",{class:"tgrid"});
