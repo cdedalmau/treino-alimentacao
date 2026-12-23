@@ -220,13 +220,15 @@ const RACES = [
  {name:"IRONMAN 70.3 Valência", date:"2027-04-18"}
 ];
 /* objetivos mensais do plano de 23 semanas (Caminho para o 70.3) */
+/* Objetivos mensais só de natação e bicicleta: esses sou eu que os programo.
+   A corrida não tem objetivo mensal — vem semana a semana do David. */
 const META = {
- "2026-11":{run:155, swim:7.5,  bike:50},
- "2026-12":{run:300, swim:11.3, bike:158},
- "2027-01":{run:301, swim:11.8, bike:145},
- "2027-02":{run:318, swim:13.3, bike:151},
- "2027-03":{run:213, swim:11.8, bike:131},
- "2027-04":{run:136, swim:9.5,  bike:156}
+ "2026-11":{swim:7.5,  bike:50},
+ "2026-12":{swim:11.3, bike:158},
+ "2027-01":{swim:11.8, bike:145},
+ "2027-02":{swim:13.3, bike:151},
+ "2027-03":{swim:11.8, bike:131},
+ "2027-04":{swim:9.5,  bike:156}
 };
 const MACRO_COLOR = {p:"var(--p)",c:"var(--c)",f:"var(--f)",v:"var(--v)",m:"var(--m)"};
 const DOW = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
@@ -805,27 +807,28 @@ function viewHome(){
   }
   out.appendChild(wc);
 
-  /* ---- este mês, contra o plano ---- */
+  /* ---- este mês ---- */
   const ym = TODAY.slice(0,7);
   const a = monthTotals(ym), meta = META[ym];
   const mc = el("div",{class:"card"});
-  mc.appendChild(el("label",{class:"fl",text: cap(MONTHS[parse(TODAY).getMonth()])+" — objetivos do plano"}));
+  mc.appendChild(el("label",{class:"fl",text: cap(MONTHS[parse(TODAY).getMonth()])}));
+  const dim = new Date(parse(TODAY).getFullYear(), parse(TODAY).getMonth()+1, 0).getDate();
+  const pas = parse(TODAY).getDate();
+  mc.appendChild(el("div",{class:"pb"},[
+    el("div",{class:"pb-h"},[el("b",{text:"Corrida"}), el("span",{text: nf(a.km,1)+" km feitos"})]),
+    el("p",{class:"how",style:"margin:4px 0 0",text:"Sem objetivo mensal: os quilómetros de corrida saem das semanas que o David manda ao domingo. O objetivo está na barra da semana, aqui em cima."})
+  ]));
   if(meta){
-    const diasMes = new Date(parse(TODAY).getFullYear(), parse(TODAY).getMonth()+1, 0).getDate();
-    const passado = parse(TODAY).getDate();
-    mc.appendChild(bar("Corrida", a.km, meta.run, "km", "var(--larga)", 1));
     mc.appendChild(bar("Natação", a.m/1000, meta.swim, "km", "var(--fuerza)", 1));
     mc.appendChild(bar("Bicicleta", a.bike, meta.bike, "km", "var(--honey)", 1));
-    mc.appendChild(el("p",{class:"how",text: "Vão "+passado+" de "+diasMes+" dias do mês ("+Math.round(passado/diasMes*100)+"%). "+a.runs+" corridas, "+a.swims+" natações, "+a.forca+" de força."}));
     const atraso = [];
-    [["corrida", a.km, meta.run],["natação", a.m/1000, meta.swim],["bicicleta", a.bike, meta.bike]].forEach(([n,d,t])=>{
-      if(t>0 && d/t < passado/diasMes - 0.15) atraso.push(n);
+    [["natação", a.m/1000, meta.swim],["bicicleta", a.bike, meta.bike]].forEach(([n,d,t])=>{
+      if(t>0 && d/t < pas/dim - 0.15) atraso.push(n);
     });
     if(atraso.length) mc.appendChild(el("p",{class:"how",style:"color:var(--larga);font-weight:600",
-      text:"Atrasado face ao ritmo do mês: "+atraso.join(", ")+"."}));
-  } else {
-    mc.appendChild(el("p",{class:"how",text:"Sem objetivo definido para este mês."}));
+      text:"Atrasado face ao ritmo do mês: "+atraso.join(" e ")+"."}));
   }
+  mc.appendChild(el("p",{class:"how",text:"Vão "+pas+" de "+dim+" dias ("+Math.round(pas/dim*100)+"%). "+a.runs+" corridas, "+a.swims+" natações, "+a.forca+" de força. Objetivos de natação e bicicleta: meus."}));
   out.appendChild(mc);
 
   /* ---- provas ---- */
