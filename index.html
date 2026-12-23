@@ -202,7 +202,7 @@ const PLAN = JSON.parse(document.getElementById("plan").textContent);
 const DAYS = PLAN.days;                       // 0 Descanso 1 Fuerza 2 Running 3 Tirada larga
 const TYPES = [
  {id:"descanso", idx:0, label:"Descanso",     color:"var(--descanso)"},
- {id:"fuerza",   idx:1, label:"Força",        color:"var(--fuerza)"},
+ {id:"fuerza",   idx:1, label:"Força / natação", color:"var(--fuerza)"},
  {id:"running",  idx:2, label:"Rodagem",      color:"var(--running)"},
  {id:"larga",    idx:3, label:"Tirada longa", color:"var(--larga)"}
 ];
@@ -221,7 +221,7 @@ const RACES = [
 ];
 /* objetivos mensais do plano de 23 semanas (Caminho para o 70.3) */
 /* Objetivos mensais só de natação e bicicleta: esses sou eu que os programo.
-   A corrida não tem objetivo mensal — vem semana a semana do David. */
+   O total de corrida do mês é a soma das semanas que o David já mandou (david.json). */
 const META = {
  "2026-11":{swim:7.5,  bike:50},
  "2026-12":{swim:11.3, bike:158},
@@ -256,7 +256,7 @@ const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), Strin
 const parse = s => {const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d);};
 const TODAY = iso(new Date());
 let cur = TODAY, tab = "inicio";
-let store = {days:{}, weights:{}, shop:{}, weeks:{}, strava:{days:{}}};
+let store = {days:{}, weights:{}, shop:{}, weeks:{}, strava:{days:{}}, david:{dias:{}}};
 function put(coll, id, data){ memSet(coll, store[coll]); }
 function del(coll, id){ memSet(coll, store[coll]); }
 function syncFile(file, key, apply){
@@ -275,10 +275,15 @@ function sync(){
     if(!w.days) return false;
     store.strava = w; memSet("strava", w);
   });
+  syncFile("david.json","davidV", w=>{
+    if(!w.dias) return false;
+    store.david = w; memSet("david", w);
+  });
 }
 function boot(){
   ["days","weights","shop","weeks"].forEach(k=> store[k] = mem(k)||{});
   store.strava = mem("strava") || {days:{}};
+  store.david = mem("david") || {dias:{}};
   render();
   sync();
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden) sync(); });
@@ -594,9 +599,7 @@ function viewWeek(){
   if(!items.length) out.appendChild(el("div",{class:"card"},[
     el("p",{class:"how",text:"Ainda não tens plano para esta semana. Manda-me o do David no chat e eu ponho-o aqui, com a natação."})]));
   else {
-    const real = items.filter(it=> it.kind !== "descanso");
-    const doneN = real.filter(it=>itemDone(mk, it)).length;
-    out.appendChild(el("p",{class:"sm muted",text:doneN+" de "+real.length+" sessões feitas esta semana."}));
+    const bc = el("div",{class:"card"}); weekBars(mk, bc); out.appendChild(bc);
   }
 
   /* os dias */
@@ -637,7 +640,7 @@ function viewPlan(){
   const p4 = el("div",{class:"pick4"});
   TYPES.forEach(x=> p4.appendChild(el("button",{style:"background:"+x.color,"aria-pressed": x.id===planT?"true":"false",
     onclick:()=>{ planT = x.id; render(); }},[
-    document.createTextNode(x.label.split(" ")[0]), el("small",{text:kcal(x.idx)+" kcal"})])));
+    document.createTextNode(x.id==="fuerza"? x.label : x.label.split(" ")[0]), el("small",{text:kcal(x.idx)+" kcal"})])));
   out.appendChild(p4);
   out.appendChild(el("p",{class:"sm muted",text:"Escolhe uma opção por refeição. No almoço e no jantar, 1 hidrato + 1 proteína + 1 gordura."}));
   D.meals.forEach(m=>{
@@ -798,27 +801,39 @@ function bar(label, done, total, unit, color, dec){
     el("div",{class:"pb-p",text: pct+"%"})
   ]);
 }
+/* km de corrida que o David mandou para um mês: só semanas que ele já enviou, nunca estimativas */
+function davidMonth(ym){
+  const m = Object.assign({}, store.david.dias);
+  Object.keys(store.weeks).forEach(w=> ((store.weeks[w]||{}).items||[]).forEach(it=>{
+    if(it.src==="david" && it.km && it.dia && !(it.dia in m)) m[it.dia] = it.km; }));
+  const ds = Object.keys(m).filter(d=> d.slice(0,7)===ym).sort();
+  return {km: ds.reduce((t,d)=> t+m[d], 0), ate: ds[ds.length-1]};
+}
+/* barras da semana: sessões, corrida e natação */
+function weekBars(ds, box){
+  const real = weekItems(ds).filter(it=> it.kind !== "descanso");
+  if(!real.length) return false;
+  let kmFeito = 0, mFeito = 0;
+  weekDates(ds).forEach(d=> countedActs(d).forEach(a=>{
+    if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun") kmFeito += a.km||0;
+    else if(a.sport==="Swim") mFeito += a.m||0; }));
+  const nado = real.filter(it=> it.kind==="nado");
+  const kmPrev = real.reduce((t,it)=> t+(it.km||0), 0), mPrev = nado.reduce((t,it)=> t+(it.m||0), 0);
+  box.appendChild(bar("Sessões", real.filter(it=> itemDone(ds, it)).length, real.length, "", "var(--descanso)"));
+  if(kmPrev) box.appendChild(bar("Corrida (plano do David)", kmFeito, kmPrev, "km", "var(--larga)", 1));
+  if(mPrev){
+    box.appendChild(bar("Natação", mFeito/1000, mPrev/1000, "km", "var(--fuerza)", 1));
+    box.appendChild(el("p",{class:"how",style:"margin:2px 0 0",text:"Plano: "+nado.map(it=> it.label+(it.dia? " ("+DOW[parse(it.dia).getDay()]+")":"")).join(" · ")}));
+  } else box.appendChild(el("p",{class:"how",text:"Natação: sem sessões marcadas esta semana."}));
+  return true;
+}
 function viewHome(){
   const out = document.createDocumentFragment();
-  const mk = monday(TODAY), items = weekItems(TODAY), dates = weekDates(TODAY);
 
   /* ---- esta semana ---- */
   const wc = el("div",{class:"card"});
   wc.appendChild(el("label",{class:"fl",text: weekTitle(TODAY) || "Esta semana"}));
-  if(items.length){
-    const real = items.filter(it=> it.kind !== "descanso");
-    const feitas = real.filter(it=> itemDone(TODAY, it)).length;
-    let kmFeito = 0, kmPrev = 0;
-    real.forEach(it=> kmPrev += it.km||0);
-    dates.forEach(d=> countedActs(d).forEach(a=>{
-      if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun") kmFeito += a.km||0; }));
-    wc.appendChild(bar("Sessões", feitas, real.length, "", "var(--fuerza)"));
-    wc.appendChild(bar("Quilómetros a correr", kmFeito, kmPrev, "km", "var(--larga)", 1));
-    const falta = real.filter(it=> !itemDone(TODAY, it) && it.dia >= TODAY);
-    if(falta.length) wc.appendChild(el("p",{class:"how",text:"Falta: "+falta.map(f=>f.label).join(" · ")}));
-  } else {
-    wc.appendChild(el("p",{class:"how",text:"Sem plano para esta semana."}));
-  }
+  if(!weekBars(TODAY, wc)) wc.appendChild(el("p",{class:"how",text:"Sem plano para esta semana."}));
   out.appendChild(wc);
 
   /* ---- este mês ---- */
@@ -828,10 +843,11 @@ function viewHome(){
   mc.appendChild(el("label",{class:"fl",text: cap(MONTHS[parse(TODAY).getMonth()])}));
   const dim = new Date(parse(TODAY).getFullYear(), parse(TODAY).getMonth()+1, 0).getDate();
   const pas = parse(TODAY).getDate();
-  mc.appendChild(el("div",{class:"pb"},[
-    el("div",{class:"pb-h"},[el("b",{text:"Corrida"}), el("span",{text: nf(a.km,1)+" km feitos"})]),
-    el("p",{class:"how",style:"margin:4px 0 0",text:"Sem objetivo mensal: os quilómetros de corrida saem das semanas que o David manda ao domingo. O objetivo está na barra da semana, aqui em cima."})
-  ]));
+  const dav = davidMonth(ym);
+  if(dav.km){
+    mc.appendChild(bar("Corrida (plano do David)", a.km, dav.km, "km", "var(--larga)", 1));
+    mc.appendChild(el("p",{class:"how",style:"margin:2px 0 0",text:"Total do que o David mandou até "+parse(dav.ate).getDate()+" de "+MONTHS[parse(dav.ate).getMonth()]+"."}));
+  } else mc.appendChild(el("div",{class:"pb"},[el("div",{class:"pb-h"},[el("b",{text:"Corrida"}), el("span",{text: nf(a.km,1)+" km feitos"})])]));
   if(meta){
     mc.appendChild(bar("Natação", a.m/1000, meta.swim, "km", "var(--fuerza)", 1));
     mc.appendChild(bar("Bicicleta", a.bike, meta.bike, "km", "var(--honey)", 1));
