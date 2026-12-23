@@ -177,6 +177,13 @@ footer{color:var(--muted);font-size:.82rem;padding:8px 0 28px;text-align:center}
 .feito{font-weight:600;font-size:.9rem;color:var(--k);line-height:1.35}
 .wd{display:grid;gap:4px}
 @media(max-width:520px){.tgrid{grid-template-columns:1fr}.pick4{grid-template-columns:1fr 1fr}}
+.pb{margin-top:14px}
+.pb-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.92rem}
+.pb-h b{font-weight:700}
+.pb-h span{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.86rem}
+.pb-t{height:12px;border-radius:999px;background:var(--bg);overflow:hidden;margin-top:6px}
+.pb-t i{display:block;height:100%;border-radius:999px;transition:width .4s}
+.pb-p{text-align:right;font-size:.78rem;color:var(--muted);font-weight:700;margin-top:3px}
 </style></head><body>
 <header><div class="wrap">
  <div class="hrow">
@@ -215,6 +222,7 @@ const RACES = [
 const MACRO_COLOR = {p:"var(--p)",c:"var(--c)",f:"var(--f)",v:"var(--v)",m:"var(--m)"};
 const DOW = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const MON = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 
 /* ---------- regra de integração treino -> dia alimentar ---------- */
 function typeFor(sess){
@@ -249,7 +257,7 @@ function syncFile(file, key, apply){
 function sync(){
   syncFile("semana.json","syncV", w=>{
     if(!w.semana || !Array.isArray(w.items)) return false;
-    const next = Object.assign({}, store.weeks); next[w.semana] = {items:w.items};
+    const next = Object.assign({}, store.weeks); next[w.semana] = {items:w.items, titulo:w.titulo||""};
     store.weeks = next; memSet("weeks", next); toast("Plano do David atualizado");
   });
   syncFile("strava.json","stravaV", w=>{
@@ -279,8 +287,14 @@ function toast(msg){
 function day(d){ return store.days[d] || {}; }
 const monday = ds => { const d = parse(ds); const o = (d.getDay()+6)%7; d.setDate(d.getDate()-o); return iso(d); };
 function weekItems(ds){ const w = store.weeks[monday(ds)]; return (w && w.items) || []; }
+function weekTitle(ds){ const w = store.weeks[monday(ds)]; return (w && w.titulo) || ""; }
 function weekDates(ds){ const m = parse(monday(ds)); return [0,1,2,3,4,5,6].map(i=>{const d=new Date(m); d.setDate(m.getDate()+i); return iso(d);}); }
 function itemDay(ds, id){ return weekDates(ds).find(x => ((day(x).items)||[]).indexOf(id) > -1) || null; }
+function itemDone(ds, it){
+  const w = itemDay(ds, it.id); if(w) return w;
+  if(it.dia && autoSess(it.dia).indexOf(it.kind) > -1) return it.dia;
+  return null;
+}
 function kindOf(ds, id){ const it = weekItems(ds).find(i=>i.id===id); return it? it.kind : null; }
 function stravaDay(ds){ return (store.strava.days||{})[ds] || []; }
 function actKind(a){
@@ -429,7 +443,7 @@ function viewDay(){
   /* dropdown */
   const sel = document.createElement("select");
   sel.className = "sel";
-  const pend = weekItems(cur).filter(it=> !itemDay(cur, it.id));
+  const pend = weekItems(cur).filter(it=> !itemDone(cur, it));
   const ph = document.createElement("option"); ph.value=""; ph.textContent="— escolher um treino —"; sel.appendChild(ph);
   if(pend.length){
     const g = document.createElement("optgroup"); g.label = "Plano desta semana";
@@ -556,8 +570,9 @@ function viewWeek(){
   if(!items.length) out.appendChild(el("div",{class:"card"},[
     el("p",{class:"how",text:"Ainda não tens plano para esta semana. Manda-me o do David no chat e eu ponho-o aqui, com a natação."})]));
   else {
-    const doneN = items.filter(it=>itemDay(mk, it.id)).length;
-    out.appendChild(el("p",{class:"sm muted",text:doneN+" de "+items.length+" sessões feitas esta semana."}));
+    const real = items.filter(it=> it.kind !== "descanso");
+    const doneN = real.filter(it=>itemDone(mk, it)).length;
+    out.appendChild(el("p",{class:"sm muted",text:doneN+" de "+real.length+" sessões feitas esta semana."}));
   }
 
   /* os dias */
@@ -733,20 +748,77 @@ const FIXED = [
  ["🐟","Salmão, sardinha, cavala e ovos já trazem gordura — não somes mais (ovos ao jantar: meia dose)."],
  ["🧀","Queijo raclette: 1 vez por semana."]
 ];
+function monthTotals(ym){
+  const t = {km:0, runs:0, m:0, swims:0, forca:0};
+  Object.keys(store.strava.days||{}).forEach(d=>{
+    if(d.slice(0,7) !== ym) return;
+    stravaDay(d).forEach(a=>{
+      if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun"){ t.km += a.km||0; t.runs++; }
+      else if(a.sport==="Swim"){ t.m += a.m||0; t.swims++; }
+      else t.forca++;
+    });
+  });
+  return t;
+}
+function nf(n, dec){ return Number(n).toLocaleString("pt-PT",{minimumFractionDigits:dec||0, maximumFractionDigits:dec||0}); }
+function bar(label, done, total, unit, color, dec){
+  const pct = total>0? Math.round(done/total*100) : 0;
+  return el("div",{class:"pb"},[
+    el("div",{class:"pb-h"},[
+      el("b",{text:label}),
+      el("span",{text: nf(done,dec)+" / "+nf(total,dec)+" "+unit})
+    ]),
+    el("div",{class:"pb-t"},[el("i",{style:"width:"+Math.min(100,pct)+"%;background:"+color})]),
+    el("div",{class:"pb-p",text: pct+"%"})
+  ]);
+}
 function viewHome(){
   const out = document.createDocumentFragment();
+  const mk = monday(TODAY), items = weekItems(TODAY), dates = weekDates(TODAY);
+
+  /* ---- esta semana ---- */
+  const wc = el("div",{class:"card"});
+  wc.appendChild(el("label",{class:"fl",text: weekTitle(TODAY) || "Esta semana"}));
+  if(items.length){
+    const real = items.filter(it=> it.kind !== "descanso");
+    const feitas = real.filter(it=> itemDone(TODAY, it)).length;
+    let kmFeito = 0, kmPrev = 0;
+    real.forEach(it=> kmPrev += it.km||0);
+    dates.forEach(d=> stravaDay(d).forEach(a=>{
+      if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun") kmFeito += a.km||0; }));
+    wc.appendChild(bar("Sessões", feitas, real.length, "", "var(--fuerza)"));
+    wc.appendChild(bar("Quilómetros a correr", kmFeito, kmPrev, "km", "var(--larga)", 1));
+    const falta = real.filter(it=> !itemDone(TODAY, it) && it.dia >= TODAY);
+    if(falta.length) wc.appendChild(el("p",{class:"how",text:"Falta: "+falta.map(f=>f.label).join(" · ")}));
+  } else {
+    wc.appendChild(el("p",{class:"how",text:"Sem plano para esta semana."}));
+  }
+  out.appendChild(wc);
+
+  /* ---- este mês ---- */
+  const ym = TODAY.slice(0,7);
+  const pm = (function(){ const d = parse(TODAY); d.setDate(0); return iso(d).slice(0,7); })();
+  const a = monthTotals(ym), b = monthTotals(pm);
+  const mc = el("div",{class:"card"});
+  mc.appendChild(el("label",{class:"fl",text: cap(MONTHS[parse(TODAY).getMonth()])+" — face a "+MONTHS[parse(pm+"-01").getMonth()]}));
+  mc.appendChild(bar("Corrida", a.km, b.km, "km", "var(--larga)", 1));
+  mc.appendChild(bar("Natação", a.m, b.m, "m", "var(--fuerza)"));
+  mc.appendChild(bar("Força", a.forca, b.forca, "sessões", "var(--descanso)"));
+  mc.appendChild(el("p",{class:"how",text: a.runs+" corridas e "+a.swims+" natações este mês. A barra cheia é o total do mês passado."}));
+  out.appendChild(mc);
+
+  /* ---- provas ---- */
   RACES.filter(r=>r.date).forEach(r=>{
     const n = Math.ceil((parse(r.date) - parse(TODAY))/86400000);
     out.appendChild(el("div",{class:"race",style:"background:var(--larga)"},[
       el("div",{class:"n"},[document.createTextNode(String(n)), el("small",{text:"dias"})]),
       el("b",{text:r.name}),
-      el("span",{text:"domingo, 14 de março de 2027"})
+      el("span",{text:"domingo, 14 de março de 2027 · "+Math.floor(n/7)+" semanas"})
     ]));
   });
   RACES.filter(r=>!r.date).forEach(r=>{
     out.appendChild(el("div",{class:"race",style:"background:var(--descanso)"},[
-      el("b",{text:r.name}), el("span",{text:"data por confirmar"})
-    ]));
+      el("b",{text:r.name}), el("span",{text:"data por confirmar"})]));
   });
 
   const g = el("div",{class:"tgrid"});

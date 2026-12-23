@@ -1,6 +1,6 @@
 {
  "semana": "2026-12-21",
- "v": 4,
+ "v": 5,
  "titulo": "Semana 2 — Consolidar resistencia",
  "items": [
   {
@@ -15,28 +15,31 @@
    "label": "12 km rodaje R2 en terreno cross",
    "kind": "facil",
    "dia": "2026-12-22",
-   "src": "david"
+   "src": "david",
+   "km": 12
   },
   {
-   "id": "n1",
-   "label": "Corrida suave 6-8 km",
-   "kind": "facil",
+   "id": "w1",
+   "label": "Natação 2.000 m contínuos",
+   "kind": "nado",
+   "dia": "2026-12-22",
+   "src": "nado",
+   "m": 2000
+  },
+  {
+   "id": "d0",
+   "label": "Descanso (activo o pasivo)",
+   "kind": "descanso",
    "dia": "2026-12-23",
-   "src": "meu"
+   "src": "david"
   },
   {
    "id": "d3",
    "label": "14 km rodaje R2 — mantener pulsaciones bajas",
    "kind": "facil",
    "dia": "2026-12-24",
-   "src": "david"
-  },
-  {
-   "id": "n2",
-   "label": "Corrida suave 6-8 km",
-   "kind": "facil",
-   "dia": "2026-12-25",
-   "src": "meu"
+   "src": "david",
+   "km": 14
   },
   {
    "id": "d4",
@@ -50,14 +53,16 @@
    "label": "3 km R1 + 3x2000 m a R3 (2' rec) + 2 km R1",
    "kind": "series",
    "dia": "2026-12-26",
-   "src": "david"
+   "src": "david",
+   "km": 11
   },
   {
    "id": "d6",
    "label": "21 km rodaje R2, com 2 km a R3 a meio",
    "kind": "longa",
    "dia": "2026-12-27",
-   "src": "david"
+   "src": "david",
+   "km": 21
   }
  ]
 }
