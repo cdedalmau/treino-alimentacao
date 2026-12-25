@@ -212,6 +212,7 @@ const SESSIONS = [
  {id:"longa",  label:"Tirada longa"},
  {id:"nado",   label:"Natação"},
  {id:"forca",  label:"Força"},
+ {id:"bici",  label:"Bicicleta"},
  {id:"descanso", label:"Descanso"}
 ];
 const RACES = [
@@ -306,17 +307,42 @@ function weekItems(ds){ const w = store.weeks[monday(ds)]; return (w && w.items)
 function weekTitle(ds){ const w = store.weeks[monday(ds)]; return (w && w.titulo) || ""; }
 function weekDates(ds){ const m = parse(monday(ds)); return [0,1,2,3,4,5,6].map(i=>{const d=new Date(m); d.setDate(m.getDate()+i); return iso(d);}); }
 function itemDay(ds, id){ return weekDates(ds).find(x => ((day(x).items)||[]).indexOf(id) > -1) || null; }
-function itemDone(ds, it){
-  const w = itemDay(ds, it.id); if(w) return w;
-  if(it.dia && autoSess(it.dia).indexOf(it.kind) > -1) return it.dia;
-  return null;
+/* O Casi cumpre a semana, não o dia: uma sessão do plano dá-se por feita
+   com um treino do mesmo tipo em qualquer dia da semana, o mais próximo primeiro. */
+const RUNK = ["facil","series","longa"];
+let _wm = {};
+function weekMatch(ds){
+  const mk = monday(ds);
+  if(_wm[mk]) return _wm[mk];
+  const dates = weekDates(ds), items = weekItems(ds);
+  const byItem = {}, viaStrava = {}, unmatched = {}, taken = {};
+  dates.forEach(d=> ((day(d).items)||[]).forEach(id=>{ if(!(id in byItem)){ byItem[id]=d; taken[id]=1; } }));
+  dates.forEach(d=>{
+    unmatched[d] = [];
+    stravaDay(d).forEach(a=>{
+      const k = actKind(a);
+      if(!k){ unmatched[d].push(a); return; }
+      const pick = pred =>{ let best=null, bd=99;
+        items.forEach(it=>{ if(taken[it.id] || !pred(it)) return;
+          const dist = Math.abs((parse(it.dia||d) - parse(d))/864e5);
+          if(dist < bd){ bd = dist; best = it; } });
+        return best; };
+      let m = pick(it=> it.kind===k);
+      if(!m && RUNK.indexOf(k) > -1) m = pick(it=> RUNK.indexOf(it.kind) > -1);
+      if(m){ taken[m.id]=1; byItem[m.id]=d; viaStrava[m.id]=1; }
+      else unmatched[d].push(a);
+    });
+  });
+  return (_wm[mk] = {byItem, viaStrava, unmatched});
 }
+function itemDone(ds, it){ return weekMatch(ds).byItem[it.id] || null; }
 function kindOf(ds, id){ const it = weekItems(ds).find(i=>i.id===id); return it? it.kind : null; }
 function stravaDay(ds){ return (store.strava.days||{})[ds] || []; }
 function actKind(a){
   if(a.sport==="Swim") return "nado";
   if(a.sport==="WeightTraining"||a.sport==="Workout") return "forca";
   if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun") return (a.km>=18? "longa":"facil");
+  if(a.sport==="Ride"||a.sport==="VirtualRide"||a.sport==="GravelRide"||a.sport==="MountainBikeRide") return "bici";
   return "";
 }
 function actLine(a){
@@ -329,30 +355,33 @@ function actLine(a){
 }
 /* O que foi marcado à mão conta logo nos totais, com os km/metros previstos no plano.
    Assim que o Strava traz uma atividade do mesmo tipo nesse dia, vale a do Strava (nunca soma as duas). */
-const SPORT_OF = {facil:"Run", series:"Run", longa:"Run", nado:"Swim", forca:"WeightTraining"};
+const SPORT_OF = {facil:"Run", series:"Run", longa:"Run", nado:"Swim", forca:"WeightTraining", bici:"Ride"};
 const groupOf = k => (k==="facil"||k==="series"||k==="longa")? "run" : k;
 function manualActs(ds){
   if(ds > TODAY) return [];
-  const real = autoSess(ds).map(groupOf), r = day(ds);
-  const its = (r.items||[]).map(id=> weekItems(ds).find(x=>x.id===id)).filter(Boolean)
+  const M = weekMatch(ds), r = day(ds);
+  const real = (M.unmatched[ds]||[]).map(a=> groupOf(actKind(a)));
+  const its = (r.items||[]).filter(id=> !M.viaStrava[id]).map(id=> weekItems(ds).find(x=>x.id===id)).filter(Boolean)
     .concat((r.extra||[]).map(k=>({kind:k})));
   return its.filter(it=> SPORT_OF[it.kind] && real.indexOf(groupOf(it.kind)) < 0)
     .map(it=>({sport:SPORT_OF[it.kind], km:it.km||0, m:it.m||0}));
 }
 function countedActs(ds){ return stravaDay(ds).concat(manualActs(ds)); }
 function autoSess(ds){ return stravaDay(ds).map(actKind).filter(Boolean); }
-function plannedSess(ds){ return weekItems(ds).filter(it=> it.dia===ds && !itemDay(ds,it.id)).map(it=>it.kind); }
+function plannedSess(ds){ return weekItems(ds).filter(it=> it.dia===ds && !itemDone(ds,it)).map(it=>it.kind); }
 function effSess(ds){
-  const r = day(ds);
-  const a = ((r.items)||[]).map(id=>kindOf(ds,id)).filter(Boolean).concat(r.extra||[]).concat(autoSess(ds));
+  const r = day(ds), M = weekMatch(ds);
+  const a = weekItems(ds).filter(it=> M.byItem[it.id]===ds).map(it=> it.kind)
+    .concat((M.unmatched[ds]||[]).map(actKind).filter(Boolean)).concat(r.extra||[]);
   const u = a.filter((x,i)=> a.indexOf(x)===i);
   if(u.length) return u;
   const pl = plannedSess(ds);
   return pl.filter((x,i)=> pl.indexOf(x)===i);
 }
 function isPlanned(ds){
-  const r = day(ds);
-  return !(((r.items)||[]).length || (r.extra||[]).length || autoSess(ds).length) && plannedSess(ds).length > 0;
+  const r = day(ds), M = weekMatch(ds);
+  const feito = weekItems(ds).some(it=> M.byItem[it.id]===ds) || (M.unmatched[ds]||[]).length || (r.extra||[]).length;
+  return !feito && plannedSess(ds).length > 0;
 }
 function toggleItem(ds, id){
   const where = itemDay(ds, id);
@@ -813,18 +842,26 @@ function davidMonth(ym){
 function weekBars(ds, box){
   const real = weekItems(ds).filter(it=> it.kind !== "descanso");
   if(!real.length) return false;
-  let kmFeito = 0, mFeito = 0;
+  let kmFeito = 0, mFeito = 0, bFeito = 0;
   weekDates(ds).forEach(d=> countedActs(d).forEach(a=>{
     if(a.sport==="Run"||a.sport==="TrailRun"||a.sport==="VirtualRun") kmFeito += a.km||0;
-    else if(a.sport==="Swim") mFeito += a.m||0; }));
+    else if(a.sport==="Swim") mFeito += a.m||0;
+    else if(a.sport==="Ride"||a.sport==="VirtualRide"||a.sport==="GravelRide"||a.sport==="MountainBikeRide") bFeito += a.km||0; }));
   const nado = real.filter(it=> it.kind==="nado");
-  const kmPrev = real.reduce((t,it)=> t+(it.km||0), 0), mPrev = nado.reduce((t,it)=> t+(it.m||0), 0);
+  const bici = real.filter(it=> it.kind==="bici");
+  const kmPrev = real.filter(it=> it.kind!=="bici").reduce((t,it)=> t+(it.km||0), 0);
+  const mPrev = nado.reduce((t,it)=> t+(it.m||0), 0);
+  const bPrev = bici.reduce((t,it)=> t+(it.km||0), 0);
   box.appendChild(bar("Sessões", real.filter(it=> itemDone(ds, it)).length, real.length, "", "var(--descanso)"));
   if(kmPrev) box.appendChild(bar("Corrida (plano do David)", kmFeito, kmPrev, "km", "var(--larga)", 1));
   if(mPrev){
     box.appendChild(bar("Natação", mFeito/1000, mPrev/1000, "km", "var(--fuerza)", 1));
     box.appendChild(el("p",{class:"how",style:"margin:2px 0 0",text:"Plano: "+nado.map(it=> it.label+(it.dia? " ("+DOW[parse(it.dia).getDay()]+")":"")).join(" · ")}));
   } else box.appendChild(el("p",{class:"how",text:"Natação: sem sessões marcadas esta semana."}));
+  if(bPrev){
+    box.appendChild(bar("Bicicleta", bFeito, bPrev, "km", "var(--honey)", 1));
+    box.appendChild(el("p",{class:"how",style:"margin:2px 0 0",text:"Plano: "+bici.map(it=> it.label+(it.dia? " ("+DOW[parse(it.dia).getDay()]+")":"")).join(" · ")}));
+  } else box.appendChild(el("p",{class:"how",text:"Bicicleta: sem saída marcada esta semana."}));
   return true;
 }
 function viewHome(){
@@ -970,6 +1007,7 @@ const TABS = [
  {id:"ajustes",label:"Ajustes", fn:viewRules}
 ];
 function render(){
+  _wm = {};
   const nav = document.getElementById("nav"); nav.textContent="";
   TABS.forEach(t=> nav.appendChild(el("button",{text:t.label,role:"tab","aria-selected": tab===t.id?"true":"false",
     onclick:()=>{tab=t.id;render();window.scrollTo(0,0);}})));
