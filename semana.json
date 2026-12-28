@@ -1,6 +1,6 @@
 {
  "semana": "2026-12-28",
- "v": 8,
+ "v": 9,
  "titulo": "Semana 3 — Consolidar resistencia",
  "items": [
   {
@@ -11,14 +11,6 @@
    "src": "david"
   },
   {
-   "id": "c2",
-   "label": "14 km rodaje a R2 en asfalto",
-   "kind": "facil",
-   "dia": "2026-12-29",
-   "src": "david",
-   "km": 14
-  },
-  {
    "id": "w1",
    "label": "300 aq + 6x100 a 2:48/100m (25\" pausa) + 3x200 a 2:54/100m (30\" pausa) + 200 solto",
    "kind": "nado",
@@ -27,11 +19,12 @@
    "m": 1700
   },
   {
-   "id": "c3",
-   "label": "Descanso (activo o pasivo)",
-   "kind": "descanso",
+   "id": "c2",
+   "label": "14 km rodaje a R2 en asfalto",
+   "kind": "facil",
    "dia": "2026-12-30",
-   "src": "david"
+   "src": "david",
+   "km": 14
   },
   {
    "id": "w2",
