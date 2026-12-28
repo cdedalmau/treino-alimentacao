@@ -1,13 +1,13 @@
 {
  "semana": "2026-12-28",
- "v": 6,
+ "v": 7,
  "titulo": "Semana 3 — Nadar mais rápido, estrear a bicicleta",
  "items": [
   {
    "id": "w1",
    "label": "300 aq + 6x100 a 2:48/100m (25\" pausa) + 3x200 a 2:54/100m (30\" pausa) + 200 solto",
    "kind": "nado",
-   "dia": "2026-12-28",
+   "dia": "2026-12-29",
    "src": "nado",
    "m": 1700
   },
@@ -23,7 +23,7 @@
    "id": "b1",
    "label": "Primeira saída: 22 km em rodagem suave, 60-75 min, sem exigência de ritmo",
    "kind": "bici",
-   "dia": "2027-01-01",
+   "dia": "2027-01-02",
    "src": "bici",
    "km": 22
   }
