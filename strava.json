@@ -1,6 +1,6 @@
 {
- "v": 12,
- "updated": "2026-12-29T15:23+01:00",
+ "v": 13,
+ "updated": "2026-12-29T15:26+01:00",
  "days": {
   "2026-11-02": [
    {
@@ -463,7 +463,8 @@
     "fix": 1,
     "m": 2000,
     "pace": "3:00 /100m",
-    "kcal": 770
+    "kcal": 770,
+    "nota": "distância corrigida à mão: o contador da piscina marcou 2.725 m"
    }
   ],
   "2026-12-23": [
