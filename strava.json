@@ -1,6 +1,6 @@
 {
- "v": 13,
- "updated": "2026-12-29T15:26+01:00",
+ "v": 14,
+ "updated": "2026-12-29T22:11+01:00",
  "days": {
   "2026-11-02": [
    {
@@ -460,11 +460,9 @@
     "sport": "Swim",
     "time": "1h00",
     "sec": 3596,
-    "fix": 1,
     "m": 2000,
     "pace": "3:00 /100m",
-    "kcal": 770,
-    "nota": "distância corrigida à mão: o contador da piscina marcou 2.725 m"
+    "kcal": 770
    }
   ],
   "2026-12-23": [
@@ -525,11 +523,19 @@
   "2026-12-29": [
    {
     "sport": "Swim",
-    "time": "48:42",
+    "time": "49 min",
     "sec": 2922,
     "m": 1825,
     "pace": "2:40 /100m",
     "kcal": 636
+   },
+   {
+    "sport": "WeightTraining",
+    "time": "50 min",
+    "sec": 3000,
+    "km": 0,
+    "pace": "",
+    "elev": 0
    }
   ]
  }
