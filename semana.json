@@ -1,6 +1,6 @@
 {
  "semana": "2026-12-28",
- "v": 10,
+ "v": 11,
  "titulo": "Semana 3 — Consolidar resistencia",
  "items": [
   {
@@ -44,7 +44,7 @@
   },
   {
    "id": "w2",
-   "label": "200 aq + 1.600 m contínuos a 2:55/100m + 200 solto",
+   "label": "200 aq + 1.600 m contínuos a 2:45/100m + 200 solto",
    "kind": "nado",
    "dia": "2027-01-02",
    "src": "nado",

@@ -1,0 +1,18 @@
+{
+ "v": 1,
+ "atualizado": "2026-12-29",
+ "ref": {
+  "100": "2:20",
+  "200": "2:40",
+  "continuo": "2:45"
+ },
+ "base": {
+  "data": "2026-12-29",
+  "100": "2:28",
+  "200": "2:52",
+  "sessao": "2:40 /100m",
+  "fc_media": 121,
+  "fc_max": 153
+ },
+ "nota": "Ritmos-alvo subidos a 29/12: nas séries de 100 fez 2:28 de média com 2:48 pedidos e FC média de 121. Rever outra vez quando cumprir os novos alvos com FC abaixo de 140. Atenção: o contador da piscina já inflacionou distâncias (22/12 marcou 2.725 m e foram 2.000). Usar sempre o strava.json deste repositório, que já tem as correções à mão, e não a API do Strava."
+}
