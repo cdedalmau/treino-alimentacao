@@ -184,6 +184,8 @@ footer{color:var(--muted);font-size:.82rem;padding:8px 0 28px;text-align:center}
 .pb-t{height:12px;border-radius:999px;background:var(--bg);overflow:hidden;margin-top:6px}
 .pb-t i{display:block;height:100%;border-radius:999px;transition:width .4s}
 .pb-p{text-align:right;font-size:.78rem;color:var(--muted);font-weight:700;margin-top:3px}
+.burn{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;padding:9px 13px;border-radius:13px;background:var(--bg);font-size:.9rem}
+.burn b{font-variant-numeric:tabular-nums;font-size:1.02rem}
 </style></head><body>
 <header><div class="wrap">
  <div class="hrow">
@@ -351,6 +353,7 @@ function actLine(a){
   if(a.time) bits.push(a.time);
   if(a.pace) bits.push(a.pace);
   if(a.elev) bits.push(a.elev+" m D+");
+  if(a.kcal) bits.push(a.kcal.toLocaleString("pt-PT")+" kcal");
   return bits.join(" · ");
 }
 /* O que foi marcado à mão conta logo nos totais, com os km/metros previstos no plano.
@@ -498,6 +501,13 @@ function viewDay(){
   if(!acts.length && !(rec.items||[]).length && !(rec.extra||[]).length)
     card.appendChild(el("p",{class:"how",text: cur>TODAY? "Ainda nada marcado para este dia." : "Nada registado neste dia."}));
 
+  /* gasto do dia: soma de todos os treinos do Strava nesse dia */
+  const burn = acts.reduce((s,a)=> s + (a.kcal||0), 0);
+  if(burn) card.appendChild(el("div",{class:"burn"},[
+    el("span",{text: acts.length>1? "Gasto do dia · "+acts.length+" treinos somados" : "Gasto do dia"}),
+    el("b",{text: burn.toLocaleString("pt-PT")+" kcal"})
+  ]));
+
   /* dropdown */
   const sel = document.createElement("select");
   sel.className = "sel";
@@ -513,7 +523,7 @@ function viewDay(){
   SESSIONS.forEach(x=>{ const o=document.createElement("option"); o.value="k:"+x.id; o.textContent=x.label; g2.appendChild(o); });
   sel.appendChild(g2);
 
-  card.appendChild(el("label",{class:"fl",text:"Juntar o que fizeste (ou marcar descanso)"}));
+  card.appendChild(el("label",{class:"fl",text:"Juntar o que fizeste — um de cada vez, podes juntar vários no mesmo dia"}));
   card.appendChild(el("div",{class:"row2"},[sel,
     el("button",{class:"btn",text:"Juntar",onclick:()=>{
       const v = sel.value; if(!v){ toast("Escolhe um treino na lista"); return; }
